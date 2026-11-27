@@ -1,49 +1,53 @@
-enum StoryType {
-  famousSong('famous_song'),
-  accaddeOggi('accadde_oggi');
-
-  const StoryType(this.wire);
-  final String wire;
-
-  static StoryType parse(String s) => values.firstWhere((t) => t.wire == s);
-}
-
 class StorySummary {
   StorySummary({
     required this.id,
-    required this.type,
     required this.date,
     required this.title,
-    this.monthDay,
     this.artist,
     this.year,
+    this.genre,
     required this.durationMs,
     required this.tags,
   });
 
   final String id;
-  final StoryType type;
   final DateTime date;
-  final String? monthDay;
   final String title;
   final String? artist;
   final int? year;
+  final String? genre;
   final int durationMs;
   final List<String> tags;
 
   Duration get duration => Duration(milliseconds: durationMs);
 
-  factory StorySummary.fromJson(Map<String, dynamic> j) => StorySummary(
-        id: j['id'] as String,
-        type: StoryType.parse(j['type'] as String),
-        date: DateTime.parse(j['date'] as String),
-        monthDay: j['monthDay'] as String?,
-        title: j['title'] as String,
-        artist: j['artist'] as String?,
-        year: (j['year'] as num?)?.toInt(),
-        durationMs: (j['durationMs'] as num?)?.toInt() ?? 0,
-        tags: ((j['tags'] as List?) ?? const []).cast<String>(),
-      );
+  /// "Queen · 1975"
+  String get byline => [artist, if (year != null) '$year'].whereType<String>().join(' · ');
+
+  factory StorySummary.fromJson(Map<String, dynamic> j) {
+    final tags = ((j['tags'] as List?) ?? const []).cast<String>();
+    return StorySummary(
+      id: j['id'] as String,
+      date: DateTime.parse(j['date'] as String),
+      title: j['title'] as String,
+      artist: j['artist'] as String?,
+      year: (j['year'] as num?)?.toInt(),
+      genre: (j['genre'] as String?) ?? (tags.isEmpty ? null : tags.first),
+      durationMs: (j['durationMs'] as num?)?.toInt() ?? 0,
+      tags: tags,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date.toIso8601String().substring(0, 10),
+        'title': title,
+        'artist': artist,
+        'year': year,
+        'genre': genre,
+        'durationMs': durationMs,
+        'tags': tags,
+      };
 }
 
 /// Intervallo di testo con tempi in millisecondi; c0..c1 sono indici di
@@ -139,15 +143,37 @@ class StoryPage {
       );
 }
 
-class TodayInfo {
-  TodayInfo({required this.date, required this.isToday, this.episode});
-  final DateTime date;
-  final bool isToday;
-  final StorySummary? episode;
+class FacetCount<T> {
+  const FacetCount(this.value, this.count);
+  final T value;
+  final int count;
+}
 
-  factory TodayInfo.fromJson(Map<String, dynamic> j) => TodayInfo(
-        date: DateTime.parse(j['date'] as String),
-        isToday: j['isToday'] as bool? ?? false,
-        episode: j['episode'] == null ? null : StorySummary.fromJson(j['episode']),
+class Facets {
+  Facets({required this.total, required this.decades, required this.genres});
+  final int total;
+  final List<FacetCount<int>> decades;
+  final List<FacetCount<String>> genres;
+
+  factory Facets.fromJson(Map<String, dynamic> j) => Facets(
+        total: (j['total'] as num?)?.toInt() ?? 0,
+        decades: [
+          for (final d in (j['decades'] as List? ?? const []))
+            FacetCount((d['decade'] as num).toInt(), (d['count'] as num).toInt()),
+        ],
+        genres: [
+          for (final g in (j['genres'] as List? ?? const []))
+            FacetCount(g['genre'] as String, (g['count'] as num).toInt()),
+        ],
       );
+}
+
+enum StorySort {
+  recent('recent', 'Più recenti'),
+  year('year', 'Per anno'),
+  title('title', 'Per titolo');
+
+  const StorySort(this.wire, this.label);
+  final String wire;
+  final String label;
 }

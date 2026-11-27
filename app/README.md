@@ -15,8 +15,14 @@ flutter test
   la playlist se gli URL firmati scadono durante una pausa lunga
 - `lib/widgets/synced_text.dart` – testo sincronizzato (frase e parola), tocco
   su una frase = salto nell'audio, testo non selezionabile
-- `lib/screens/` – Accadde oggi (episodio + calendario), Famous Song (lista con
-  ricerca), schermata del racconto
+- `lib/ui/` – design system: colori, spaziature, tipografia (`tokens.dart`,
+  `app_theme.dart`) e componenti (copertine vinile, card, mini-player, stati
+  vuoti e di errore, segnaposto di caricamento)
+- `lib/screens/` – welcome page (primo avvio), home Famous Song (in evidenza,
+  continua ad ascoltare, filtri per decennio e genere, ricerca, griglia),
+  player completo
+- `lib/data/progress_store.dart` – punto di ascolto salvato in locale (solo la
+  posizione, mai l'audio)
 
 Protezioni: renderer CanvasKit sul web (`web/flutter_bootstrap.js`),
 `FLAG_SECURE` su Android (`MainActivity.kt`), nessun download né cache su disco

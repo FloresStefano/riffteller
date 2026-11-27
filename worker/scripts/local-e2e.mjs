@@ -68,10 +68,10 @@ async function main() {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
   const seed = `
 INSERT INTO stories (id, type, date, title, artist, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count)
-VALUES (${[ID, 'famous_song', today, 'Prova locale', 'Riff Teller', 2026, text, JSON.stringify(timing), timing.durationMs, '["prova","test"]', 'https://music.apple.com/x', 'https://music.youtube.com/search?q=x', 'https://open.spotify.com/search/x', prefix, hls.segments.length].map(sqlStr).join(', ')});
+VALUES (${[ID, 'famous_song', today, 'Prova locale', 'Riff Teller', 1975, text, JSON.stringify(timing), timing.durationMs, '["rock","anni 70"]', 'https://music.apple.com/x', 'https://music.youtube.com/search?q=x', 'https://open.spotify.com/search/x', prefix, hls.segments.length].map(sqlStr).join(', ')});
 INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[ID, w.keyEnc, w.keyIv, `0x${hls.iv.toString('hex')}`].map(sqlStr).join(', ')});
-INSERT INTO stories (id, type, date, month_day, title, text, timing_json, duration_ms, tags, hls_prefix, segment_count)
-VALUES (${['ao-' + today, 'accadde_oggi', today, today.slice(5), 'Accadde oggi di prova', 'Testo.', '{}', 1000, '[]', 'stories/none', 0].map(sqlStr).join(', ')});
+INSERT INTO stories (id, type, date, title, artist, year, text, timing_json, duration_ms, tags, hls_prefix, segment_count)
+VALUES (${['fs-seconda-prova', 'famous_song', today, 'Seconda prova', 'Altra Band', 1984, 'Testo.', '{}', 1000, '["pop"]', 'stories/none', 0].map(sqlStr).join(', ')});
 `;
   writeFileSync(join(TMP, 'seed.sql'), seed);
   await wrangler(['d1', 'execute', 'riffteller', '--local', '--persist-to', PERSIST, '--file', join(TMP, 'seed.sql')]);
@@ -90,7 +90,7 @@ VALUES (${['ao-' + today, 'accadde_oggi', today, today.slice(5), 'Accadde oggi d
   dev.stderr.on('data', (d) => (devLog += d));
   try {
     for (let i = 0; i < 60; i++) {
-      try { await fetch(`${BASE}/today`); break; } catch { await new Promise((r) => setTimeout(r, 1000)); }
+      try { await fetch(`${BASE}/stories`); break; } catch { await new Promise((r) => setTimeout(r, 1000)); }
     }
     const H = { 'x-app-token': env.APP_TOKEN };
 
@@ -98,12 +98,21 @@ VALUES (${['ao-' + today, 'accadde_oggi', today, today.slice(5), 'Accadde oggi d
     check('senza token → 401', (await fetch(`${BASE}/stories`)).status === 401);
     check('token sbagliato → 401', (await fetch(`${BASE}/stories`, { headers: { 'x-app-token': 'no' } })).status === 401);
 
-    const today = await (await fetch(`${BASE}/today`, { headers: H })).json();
-    check('/today', today.isToday && today.episode?.type === 'accadde_oggi', JSON.stringify(today.episode?.id));
+    check('/today rimosso → 404', (await fetch(`${BASE}/today`, { headers: H })).status === 404);
 
-    const list = await fetch(`${BASE}/stories?type=famous_song`, { headers: H });
+    const facets = await (await fetch(`${BASE}/facets`, { headers: H })).json();
+    check('/facets', facets.total === 2 && facets.decades.length === 2 && facets.genres.some((g) => g.genre === 'rock'), JSON.stringify(facets));
+
+    const list = await fetch(`${BASE}/stories`, { headers: H });
     const lj = await list.json();
-    check('/stories?type=', lj.items?.length === 1 && lj.items[0].id === ID);
+    check('/stories', lj.items?.length === 2);
+    const dec = await (await fetch(`${BASE}/stories?decade=1970`, { headers: H })).json();
+    check('/stories?decade=1970', dec.items?.length === 1 && dec.items[0].id === ID);
+    const gen = await (await fetch(`${BASE}/stories?genre=pop`, { headers: H })).json();
+    check('/stories?genre=pop', gen.items?.length === 1 && gen.items[0].genre === 'pop');
+    check('decade non valido → 400', (await fetch(`${BASE}/stories?decade=1975`, { headers: H })).status === 400);
+    const byYear = await (await fetch(`${BASE}/stories?sort=year`, { headers: H })).json();
+    check('/stories?sort=year', byYear.items?.[0]?.year === 1975);
     check('Cache-Control: no-store', list.headers.get('cache-control') === 'no-store');
     check('lista senza testo né chiavi', !('text' in lj.items[0]) && !JSON.stringify(lj).includes(w.keyEnc));
 

@@ -1,23 +1,25 @@
 // Riff Teller – API Worker
 //
-//   GET /today                          episodio di Accadde oggi del giorno (o l'ultimo)
-//   GET /stories?type=&q=&page=&month=  catalogo (month = YYYY-MM, per il calendario)
+//   GET /stories?q=&page=&decade=&genre=&sort=   catalogo Famous Song
+//        decade = 1970, genre = primo tag, sort = recent | year | title
+//   GET /facets                         decenni e generi disponibili (per i filtri)
 //   GET /stories/:id                    testo, timing, link, metadati
 //   GET /stream/:id                     playlist HLS con URL firmati (5 min)
 //   GET /key/:id?exp&sig                chiave AES-128 (URL firmato, legato all'IP)
 //   GET /seg/:id/:name?exp&sig          segmento HLS da Workers KV (URL firmato)
 //
-// Token app (header X-App-Token) obbligatorio su /today, /stories e /stream.
+// Token app (header X-App-Token) obbligatorio su /stories, /facets e /stream.
 // /key e /seg vengono richiesti direttamente dal player, che non può
 // aggiungere header su iOS e sul web: il token viene verificato quando /stream
 // emette gli URL firmati, che scadono dopo SIGNED_URL_TTL secondi. L'URL della
 // chiave è anche legato all'IP del client.
 import { rewritePlaylist } from './lib/playlist.js';
-import { getKeyRow, getMedia, getStory, getToday, listStories } from './lib/queries.js';
+import { getFacets, getKeyRow, getMedia, getStory, listStories } from './lib/queries.js';
 import { allowedOrigin, appTokenOk, corsHeaders, safeEqual, sign, unwrapKey, verifySigned } from './lib/security.js';
+
 const ID = /^[a-z0-9-]{3,100}$/;
 const SEG = /^seg_\d{3,}\.ts$/;
-const TYPES = new Set(['famous_song', 'accadde_oggi']);
+const SORTS = new Set(['recent', 'year', 'title']);
 
 function respond(body, status, cors, extra = {}) {
   const headers = {
@@ -99,18 +101,25 @@ export default {
       if (await limited(env.RL_API, ip)) return error(429, 'troppe richieste', cors);
       if (!appTokenOk(request, env)) return error(401, 'token non valido', cors);
 
-      if (route === 'today' && parts.length === 1) {
-        return respond(await getToday(env.DB), 200, cors);
+      if (route === 'facets' && parts.length === 1) {
+        return respond(await getFacets(env.DB), 200, cors);
       }
 
       if (route === 'stories' && parts.length === 1) {
-        const type = url.searchParams.get('type') || undefined;
-        if (type && !TYPES.has(type)) return error(400, 'type non valido', cors);
-        const page = Math.max(1, Math.min(500, parseInt(url.searchParams.get('page') || '1', 10) || 1));
-        const month = url.searchParams.get('month') || undefined;
-        if (month && !/^\d{4}-\d{2}$/.test(month)) return error(400, 'month deve essere YYYY-MM', cors);
-        const q = (url.searchParams.get('q') || '').slice(0, 100);
-        return respond(await listStories(env.DB, { type, q, page, month }), 200, cors);
+        const p = url.searchParams;
+        const page = Math.max(1, Math.min(500, parseInt(p.get('page') || '1', 10) || 1));
+        const q = (p.get('q') || '').slice(0, 100);
+        let decade;
+        if (p.get('decade')) {
+          decade = Number(p.get('decade'));
+          if (!Number.isInteger(decade) || decade % 10 !== 0 || decade < 1900 || decade > 2100) {
+            return error(400, 'decade deve essere un decennio, es. 1970', cors);
+          }
+        }
+        const genre = (p.get('genre') || '').trim().slice(0, 40) || undefined;
+        const sort = p.get('sort') || 'recent';
+        if (!SORTS.has(sort)) return error(400, 'sort deve essere recent, year o title', cors);
+        return respond(await listStories(env.DB, { q, page, decade, genre, sort }), 200, cors);
       }
 
       if (route === 'stories' && parts.length === 2) {

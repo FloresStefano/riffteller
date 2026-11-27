@@ -10,7 +10,6 @@
     "check-secrets": "node check-secrets.mjs",
     "publish-story": "node publish.mjs",
     "links": "node links.mjs",
-    "events": "node events.mjs",
     "test": "node --test test/"
   }
 }

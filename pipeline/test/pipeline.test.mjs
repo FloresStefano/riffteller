@@ -62,16 +62,13 @@ test('keywrap: la chiave cifrata con la KEK torna identica', () => {
 });
 
 test('story: id, date e validazione', () => {
-  const fs = prepareStory({ type: 'famous_song', title: 'Bohemian Rhapsody', artist: 'Queen', year: 1975, text: 'Ciao.', date: '2026-11-27' });
+  const fs = prepareStory({ title: 'Bohemian Rhapsody', artist: 'Queen', year: 1975, text: 'Ciao.', date: '2026-11-27', tags: ['Rock', ' anni 70 '] });
   assert.equal(fs.id, 'fs-bohemian-rhapsody-queen');
-  const ao = prepareStory({
-    type: 'accadde_oggi', title: 'Il 27 novembre', date: '2026-11-27', text: 'Ciao.',
-    events: [{ year: 1942, label: 'Nasce Jimi Hendrix' }, { year: 1970, label: 'Esce All Things Must Pass', key: 'All Things Must Pass' }],
-  });
-  assert.equal(ao.id, 'ao-2026-11-27');
-  assert.equal(ao.month_day, '11-27');
-  assert.deepEqual(ao.events.map((e) => e.key), ['1942-nasce-jimi-hendrix', 'all-things-must-pass']);
-  assert.throws(() => prepareStory({ type: 'accadde_oggi', title: 'x', text: 'y', events: [] }), /da 2 a 4/);
+  assert.equal(fs.type, 'famous_song');
+  assert.deepEqual(fs.tags, ['rock', 'anni 70']);
+  assert.throws(() => prepareStory({ type: 'accadde_oggi', title: 'x', artist: 'y', year: 1970, text: 'z', tags: ['rock'] }), /famous_song/);
+  assert.throws(() => prepareStory({ title: 'x', artist: 'y', text: 'z', tags: ['rock'] }), /year/);
+  assert.throws(() => prepareStory({ title: 'x', artist: 'y', year: 1970, text: 'z' }), /genere/);
   assert.equal(slug('Sgt. Pepper’s Lonely Hearts Club Band'), 'sgt-pepper-s-lonely-hearts-club-band');
 });
 

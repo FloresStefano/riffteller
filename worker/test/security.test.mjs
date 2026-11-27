@@ -49,7 +49,7 @@ test('unwrapKey: compatibile con la cifratura della pipeline', async () => {
 
 test('CORS: solo le origini ammesse', () => {
   const env = { ALLOWED_ORIGINS: 'https://riffteller.pages.dev' };
-  const req = (o) => new Request('https://api.test/today', { headers: o ? { origin: o } : {} });
+  const req = (o) => new Request('https://api.test/stories', { headers: o ? { origin: o } : {} });
   assert.equal(allowedOrigin(req('https://riffteller.pages.dev'), env), 'https://riffteller.pages.dev');
   assert.equal(allowedOrigin(req('https://evil.example'), env), null);
   assert.equal(allowedOrigin(req('http://localhost:5000'), env), null);

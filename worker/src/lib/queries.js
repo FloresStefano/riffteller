@@ -1,13 +1,17 @@
 // Query D1 del catalogo. Le chiavi AES stanno in story_keys e vengono lette
-// solo da /key.
+// solo da /key. Il genere di un racconto è il primo dei suoi tag.
 
 export const PAGE_SIZE = 20;
 
-const SUMMARY_COLS = `s.id, s.type, s.date, s.month_day, s.title, s.artist, s.year, s.duration_ms, s.tags`;
+const SUMMARY_COLS = `s.id, s.type, s.date, s.title, s.artist, s.year, s.duration_ms, s.tags`;
+const PUBLISHED = `s.status = 'published' AND s.type = 'famous_song'`;
+const GENRE = `lower(json_extract(s.tags, '$[0]'))`;
 
-export function todayRome(now = new Date()) {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(now);
-}
+const SORTS = {
+  recent: 's.date DESC, s.created_at DESC',
+  year: 's.year ASC, s.title ASC',
+  title: 's.title COLLATE NOCASE ASC',
+};
 
 /** Trasforma il testo di ricerca in una query FTS5 sicura: parole tra virgolette con prefisso. */
 export function ftsQuery(q) {
@@ -20,30 +24,31 @@ export function ftsQuery(q) {
 }
 
 export function summary(row) {
+  const tags = JSON.parse(row.tags || '[]');
   return {
     id: row.id,
     type: row.type,
     date: row.date,
-    monthDay: row.month_day,
     title: row.title,
     artist: row.artist,
     year: row.year,
+    genre: tags[0] ?? null,
     durationMs: row.duration_ms,
-    tags: JSON.parse(row.tags || '[]'),
+    tags,
   };
 }
 
-export async function listStories(db, { type, q, page = 1, month }) {
-  const where = [`s.status = 'published'`];
+export async function listStories(db, { q, page = 1, decade, genre, sort = 'recent' }) {
+  const where = [PUBLISHED];
   const params = [];
   let from = 'stories s';
-  if (type) {
-    where.push('s.type = ?');
-    params.push(type);
+  if (Number.isInteger(decade)) {
+    where.push('s.year >= ? AND s.year < ?');
+    params.push(decade, decade + 10);
   }
-  if (month) {
-    where.push(`substr(s.date, 1, 7) = ?`);
-    params.push(month);
+  if (genre) {
+    where.push(`${GENRE} = ?`);
+    params.push(genre.toLowerCase());
   }
   const fts = ftsQuery(q);
   if (fts) {
@@ -55,7 +60,7 @@ export async function listStories(db, { type, q, page = 1, month }) {
   const { results } = await db
     .prepare(
       `SELECT ${SUMMARY_COLS} FROM ${from} WHERE ${where.join(' AND ')}
-       ORDER BY s.date DESC, s.created_at DESC LIMIT ? OFFSET ?`,
+       ORDER BY ${SORTS[sort] || SORTS.recent} LIMIT ? OFFSET ?`,
     )
     .bind(...params, PAGE_SIZE + 1, offset)
     .all();
@@ -67,24 +72,31 @@ export async function listStories(db, { type, q, page = 1, month }) {
   };
 }
 
-export async function getToday(db, now = new Date()) {
-  const date = todayRome(now);
-  const row = await db
-    .prepare(
-      `SELECT ${SUMMARY_COLS} FROM stories s
-        WHERE s.type = 'accadde_oggi' AND s.status = 'published' AND s.date <= ?
-        ORDER BY s.date DESC LIMIT 1`,
-    )
-    .bind(date)
-    .first();
-  return { date, isToday: row?.date === date, episode: row ? summary(row) : null };
+/** Valori disponibili per i filtri: decenni e generi con il numero di racconti. */
+export async function getFacets(db) {
+  const [decades, genres, total] = await db.batch([
+    db.prepare(
+      `SELECT (s.year / 10) * 10 AS decade, count(*) AS count FROM stories s
+        WHERE ${PUBLISHED} AND s.year IS NOT NULL GROUP BY decade ORDER BY decade`,
+    ),
+    db.prepare(
+      `SELECT ${GENRE} AS genre, count(*) AS count FROM stories s
+        WHERE ${PUBLISHED} AND ${GENRE} IS NOT NULL GROUP BY genre ORDER BY count DESC, genre LIMIT 24`,
+    ),
+    db.prepare(`SELECT count(*) AS count FROM stories s WHERE ${PUBLISHED}`),
+  ]);
+  return {
+    total: total.results[0]?.count ?? 0,
+    decades: decades.results,
+    genres: genres.results,
+  };
 }
 
 export async function getStory(db, id) {
   const row = await db
     .prepare(
       `SELECT ${SUMMARY_COLS}, s.text, s.timing_json, s.link_apple, s.link_youtube, s.link_spotify
-         FROM stories s WHERE s.id = ? AND s.status = 'published'`,
+         FROM stories s WHERE s.id = ? AND ${PUBLISHED}`,
     )
     .bind(id)
     .first();
@@ -98,17 +110,14 @@ export async function getStory(db, id) {
 }
 
 export async function getMedia(db, id) {
-  return db
-    .prepare(`SELECT s.hls_prefix FROM stories s WHERE s.id = ? AND s.status = 'published'`)
-    .bind(id)
-    .first();
+  return db.prepare(`SELECT s.hls_prefix FROM stories s WHERE s.id = ? AND ${PUBLISHED}`).bind(id).first();
 }
 
 export async function getKeyRow(db, id) {
   return db
     .prepare(
       `SELECT k.key_enc, k.key_iv FROM story_keys k JOIN stories s ON s.id = k.story_id
-        WHERE k.story_id = ? AND s.status = 'published'`,
+        WHERE k.story_id = ? AND ${PUBLISHED}`,
     )
     .bind(id)
     .first();

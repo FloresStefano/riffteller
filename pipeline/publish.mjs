@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadConfig, OUTPUT_DIR } from './lib/config.mjs';
-import { deleteStory, insertStory, publishedEvents, storyExists } from './lib/d1.mjs';
+import { deleteStory, insertStory, storyExists } from './lib/d1.mjs';
 import { encodeHls } from './lib/hls.mjs';
 import { wrapKey } from './lib/keywrap.mjs';
 import { findSongLinks } from './lib/links.mjs';
@@ -44,15 +44,10 @@ async function main() {
     if ((await storyExists(cfg, story.id)) && !replace) {
       throw new Error(`Esiste già un racconto con id ${story.id}. Usa --replace per sostituirlo.`);
     }
-    if (story.type === 'accadde_oggi') {
-      const used = new Set((await publishedEvents(cfg, story.month_day)).filter((e) => e.story_id !== story.id).map((e) => e.event_key));
-      const dup = story.events.filter((e) => used.has(e.key));
-      if (dup.length) throw new Error(`Eventi già pubblicati per il ${story.month_day}: ${dup.map((e) => e.key).join(', ')}`);
-    }
   }
 
-  // 2. Link alla canzone originale (solo Famous Song)
-  if (story.type === 'famous_song') {
+  // 2. Link alla canzone originale (solo fonti ufficiali)
+  {
     if (!story.links?.apple && !story.links?.youtube) {
       console.log('▶ Link ufficiali');
       const found = await findSongLinks(story.title, story.artist, cfg.youtubeApiKey);
@@ -108,7 +103,6 @@ async function main() {
       id: story.id,
       type: story.type,
       date: story.date,
-      month_day: story.month_day,
       title: story.title,
       artist: story.artist,
       year: story.year,
@@ -123,7 +117,6 @@ async function main() {
       segment_count: hls.segments.length,
     },
     { ...wrapped, hlsIv: `0x${hls.iv.toString('hex')}` },
-    story.events,
   );
   console.log(`✓ Pubblicato: ${story.id}`);
 }

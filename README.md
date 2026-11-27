@@ -123,8 +123,8 @@ wrangler deploy                                      # stampa l'URL → API_BASE
 
 | Endpoint                         | Accesso                     | Contenuto                                            |
 |----------------------------------|-----------------------------|------------------------------------------------------|
-| `GET /today`                     | token app                   | episodio di Accadde oggi del giorno (o l'ultimo)     |
-| `GET /stories?type=&q=&page=&month=` | token app               | catalogo, 20 per pagina; `month=YYYY-MM` per il calendario |
+| `GET /stories?q=&page=&decade=&genre=&sort=` | token app       | catalogo, 20 per pagina; `decade=1970`, `genre=rock` (primo tag), `sort=recent`, `year` o `title` |
+| `GET /facets`                    | token app                   | decenni e generi disponibili, per i filtri dell'app   |
 | `GET /stories/:id`               | token app                   | testo, timing, link, metadati                        |
 | `GET /stream/:id`                | token app                   | playlist HLS con URL firmati validi 5 minuti         |
 | `GET /key/:id`                   | URL firmato, legato all'IP  | chiave AES-128 del racconto                          |

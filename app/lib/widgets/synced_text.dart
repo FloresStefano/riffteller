@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../api/models.dart';
-import '../theme.dart';
+import '../ui/app_theme.dart';
+import '../ui/tokens.dart';
 
-/// Testo sincronizzato: evidenzia la frase e la parola in lettura, scorre da
-/// solo e permette di toccare una frase per saltare a quel punto dell'audio.
+/// Testo sincronizzato con l'audio, impaginato come la pagina di un libro.
+/// - la frase in lettura è in crema, quelle passate attenuate, le future più tenui;
+/// - la parola in lettura è evidenziata in ambra;
+/// - segue l'audio scorrendo da solo; se l'utente scorre a mano smette di
+///   seguirlo e compare "Torna al punto di lettura";
+/// - toccando una frase l'audio salta lì.
 /// Il testo non è selezionabile né copiabile.
 class SyncedText extends StatefulWidget {
   const SyncedText({
@@ -14,36 +19,34 @@ class SyncedText extends StatefulWidget {
     required this.timing,
     required this.position,
     required this.onSeek,
-    required this.accent,
     this.active = true,
+    this.padding = EdgeInsets.zero,
   });
 
   final String text;
   final Timing timing;
   final ValueNotifier<Duration> position;
   final ValueChanged<Duration> onSeek;
-  final Color accent;
-
-  /// Se false (racconto non in riproduzione) non evidenzia nulla.
   final bool active;
+  final EdgeInsets padding;
 
   @override
   State<SyncedText> createState() => _SyncedTextState();
 }
 
 class _SyncedTextState extends State<SyncedText> {
+  final _scroll = ScrollController();
   late List<GlobalKey> _keys;
   int _sentence = -1;
   int _word = -1;
-  bool _userScrolling = false;
-  DateTime _lastUserScroll = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _follow = true;
 
   @override
   void initState() {
     super.initState();
     _keys = List.generate(widget.timing.sentences.length, (_) => GlobalKey());
     widget.position.addListener(_onPosition);
-    _onPosition();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onPosition(initial: true));
   }
 
   @override
@@ -56,80 +59,126 @@ class _SyncedTextState extends State<SyncedText> {
     if (old.timing != widget.timing) {
       _keys = List.generate(widget.timing.sentences.length, (_) => GlobalKey());
     }
+    if (!old.active && widget.active) _onPosition(initial: true);
   }
 
   @override
   void dispose() {
     widget.position.removeListener(_onPosition);
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _onPosition() {
-    if (!widget.active) return;
+  void _onPosition({bool initial = false}) {
+    if (!mounted) return;
     final ms = widget.position.value.inMilliseconds;
-    final s = Timing.indexAt(widget.timing.sentences, ms);
-    final w = Timing.indexAt(widget.timing.words, ms);
-    if (s == _sentence && w == _word) return;
-    final sentenceChanged = s != _sentence;
+    final s = widget.active ? Timing.indexAt(widget.timing.sentences, ms) : -1;
+    final w = widget.active ? Timing.indexAt(widget.timing.words, ms) : -1;
+    if (s == _sentence && w == _word && !initial) return;
+    final changed = s != _sentence;
     setState(() {
       _sentence = s;
       _word = w;
     });
-    if (sentenceChanged && s >= 0) _scrollTo(s);
+    if ((changed || initial) && s >= 0 && _follow) _scrollTo(s, jump: initial);
   }
 
-  void _scrollTo(int i) {
-    // Se l'utente ha appena scorso a mano, non riportarlo indietro subito.
-    if (_userScrolling || DateTime.now().difference(_lastUserScroll) < const Duration(seconds: 4)) return;
+  void _scrollTo(int i, {bool jump = false}) {
     final ctx = _keys[i].currentContext;
     if (ctx == null) return;
+    final reduced = Motion.reduced(context);
     Scrollable.ensureVisible(
       ctx,
-      alignment: 0.3,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
+      alignment: 0.28,
+      duration: jump || reduced ? Duration.zero : const Duration(milliseconds: 500),
+      curve: Motion.curve,
     );
+  }
+
+  void _resume() {
+    setState(() => _follow = true);
+    if (_sentence >= 0) _scrollTo(_sentence);
   }
 
   @override
   Widget build(BuildContext context) {
     final sentences = widget.timing.sentences;
-    final base = Theme.of(context).textTheme.titleLarge!.copyWith(
-          fontSize: 21,
-          height: 1.45,
-          fontWeight: FontWeight.w600,
-        );
+    final base = AppText.reading(context);
+    final showResume = !_follow && widget.active && _sentence >= 0;
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n is UserScrollNotification) {
-          _userScrolling = n.direction != ScrollDirection.idle;
-          _lastUserScroll = DateTime.now();
-        }
-        return false;
-      },
-      // Nessuna selezione del testo, nemmeno se un antenato la abilita.
-      child: SelectionContainer.disabled(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < sentences.length; i++) ...[
-              if (i > 0 && _paragraphBreak(sentences[i - 1], sentences[i])) const SizedBox(height: 18),
-              _sentence_(i, sentences[i], base),
-            ],
-          ],
+    return Stack(
+      children: [
+        NotificationListener<UserScrollNotification>(
+          onNotification: (n) {
+            if (n.direction != ScrollDirection.idle && _follow) setState(() => _follow = false);
+            return false;
+          },
+          child: ShaderMask(
+            // dissolvenza in alto e in basso, come una pagina che scorre
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
+              stops: [0, 0.05, 0.88, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: widget.padding.copyWith(top: widget.padding.top + Space.xl, bottom: widget.padding.bottom + 200),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: Space.maxReading),
+                  child: SelectionContainer.disabled(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < sentences.length; i++) ...[
+                          if (i > 0 && _paragraphBreak(sentences[i - 1], sentences[i])) const SizedBox(height: Space.l),
+                          _sentenceWidget(i, sentences[i], base),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: Space.l,
+          child: Center(
+            child: AnimatedSlide(
+              offset: showResume ? Offset.zero : const Offset(0, 1.5),
+              duration: Motion.medium,
+              curve: Motion.curve,
+              child: AnimatedOpacity(
+                opacity: showResume ? 1 : 0,
+                duration: Motion.medium,
+                child: IgnorePointer(
+                  ignoring: !showResume,
+                  child: FilledButton.icon(
+                    onPressed: _resume,
+                    icon: const Icon(Icons.my_location_rounded, size: 18),
+                    label: const Text('Torna al punto di lettura'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  bool _paragraphBreak(TimedSentence a, TimedSentence b) =>
-      widget.text.substring(a.c1, b.c0).contains('\n');
+  bool _paragraphBreak(TimedSentence a, TimedSentence b) => widget.text.substring(a.c1, b.c0).contains('\n');
 
-  Widget _sentence_(int i, TimedSentence s, TextStyle base) {
+  Widget _sentenceWidget(int i, TimedSentence s, TextStyle base) {
     final isCurrent = widget.active && i == _sentence;
     final isPast = widget.active && i < _sentence;
-    final color = isCurrent ? RT.text : (isPast ? RT.textDim : RT.textFaint);
+    final color = isCurrent ? AppColors.text : (isPast ? AppColors.textMuted : AppColors.textFaint);
 
     final spans = <InlineSpan>[];
     if (isCurrent) {
@@ -140,10 +189,7 @@ class _SyncedTextState extends State<SyncedText> {
         spans.add(TextSpan(
           text: widget.text.substring(word.c0, word.c1),
           style: reading
-              ? TextStyle(
-                  color: widget.accent,
-                  shadows: [Shadow(color: widget.accent.withValues(alpha: 0.7), blurRadius: 14)],
-                )
+              ? TextStyle(color: AppColors.goldSoft, backgroundColor: AppColors.amber.withValues(alpha: 0.16))
               : null,
         ));
       }
@@ -153,17 +199,20 @@ class _SyncedTextState extends State<SyncedText> {
 
     return Padding(
       key: _keys[i],
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => widget.onSeek(Duration(milliseconds: s.start)),
+          borderRadius: BorderRadius.circular(Radii.chip),
+          onTap: () {
+            setState(() => _follow = true);
+            widget.onSeek(Duration(milliseconds: s.start));
+          },
           child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 250),
+            duration: Motion.medium,
             style: base.copyWith(color: color),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: Space.xxs),
               child: Text.rich(TextSpan(children: spans)),
             ),
           ),

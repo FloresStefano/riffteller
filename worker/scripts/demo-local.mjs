@@ -36,12 +36,17 @@ Sotto il player trovi i pulsanti per ascoltare la canzone originale sulle piatta
 
 E adesso, alza il volume: la prossima storia sta per cominciare.`;
 
+// Titoli e artisti inventati: servono solo a provare griglia e filtri.
 const FAMOUS = [
-  ['Canzone dimostrativa', 'Riff Teller', 2026],
-  ['Notte al neon', 'Gli Esempi', 1991],
-  ['Videoclip in VHS', 'Band di Prova', 1994],
-  ['Ritornello immaginario', 'Artista Fittizio', 1987],
-  ['Onde FM', 'Le Frequenze', 1998],
+  ['Canzone dimostrativa', 'Riff Teller', 1975, 'rock'],
+  ['Notte al neon', 'Gli Esempi', 1991, 'pop'],
+  ['Videoclip in VHS', 'Band di Prova', 1994, 'rock'],
+  ['Ritornello immaginario', 'Artista Fittizio', 1987, 'pop'],
+  ['Onde FM', 'Le Frequenze', 1998, 'elettronica'],
+  ['Valvole calde', 'Trio Ampli', 1969, 'blues'],
+  ['Piano bar', 'Il Pianista', 1963, 'jazz'],
+  ['Strada polverosa', 'I Viaggiatori', 1972, 'folk'],
+  ['Basso continuo', 'Funk Club', 1979, 'funk'],
 ];
 
 function readDevVars() {
@@ -74,21 +79,16 @@ async function main() {
   const rows = [];
   const add = (r) => rows.push(r);
 
-  FAMOUS.forEach(([title, artist, year], i) => {
+  FAMOUS.forEach(([title, artist, year, genre], i) => {
     const id = `fs-demo-${i}`;
-    add({ id, type: 'famous_song', date: ymd(new Date(now - i * 86400000)), title, artist, year, tags: ['demo'],
+    add({ id, type: 'famous_song', date: ymd(new Date(now - i * 86400000)), title, artist, year, tags: [genre, 'demo'],
       links: [`https://music.apple.com/it/search?term=${encodeURIComponent(title)}`, `https://music.youtube.com/search?q=${encodeURIComponent(title)}`, `https://open.spotify.com/search/${encodeURIComponent(title)}`] });
   });
-  for (const back of [0, 1, 3, 6, 9, 14]) {
-    const d = new Date(now - back * 86400000);
-    const date = ymd(d);
-    add({ id: `ao-${date}`, type: 'accadde_oggi', date, month_day: date.slice(5), title: `Il ${d.getDate()} nella storia della musica`, tags: ['demo'] });
-  }
 
   let seed = '';
   for (const r of rows) {
-    seed += `INSERT INTO stories (id, type, date, month_day, title, artist, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count) VALUES (${[
-      r.id, r.type, r.date, r.month_day, r.title, r.artist, r.year, DEMO_TEXT, JSON.stringify(timing), timing.durationMs,
+    seed += `INSERT INTO stories (id, type, date, title, artist, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count) VALUES (${[
+      r.id, r.type, r.date, r.title, r.artist, r.year, DEMO_TEXT, JSON.stringify(timing), timing.durationMs,
       JSON.stringify(r.tags), r.links?.[0], r.links?.[1], r.links?.[2], prefix, hls.segments.length,
     ].map(sql).join(', ')});\n`;
     seed += `INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[r.id, w.keyEnc, w.keyIv, `0x${hls.iv.toString('hex')}`].map(sql).join(', ')});\n`;
