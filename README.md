@@ -163,7 +163,7 @@ Nessun'altra chiave va su GitHub.
 
 | Secret                  | Uso                                              |
 |-------------------------|--------------------------------------------------|
-| `CLOUDFLARE_API_TOKEN`  | Deploy del Worker e e della web app            |
-| `CLOUDFLARE_ACCOUNT_ID` | Deploy del Worker e e della web app            |
+| `CLOUDFLARE_API_TOKEN`  | Deploy del Worker e della web app               |
+| `CLOUDFLARE_ACCOUNT_ID` | Deploy del Worker e della web app               |
 | `API_BASE_URL`          | Passato alla build web con `--dart-define`       |
 | `APP_TOKEN`             | Passato alla build web con `--dart-define`       |
