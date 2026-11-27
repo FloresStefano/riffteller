@@ -1,0 +1,10 @@
+# Fine riga coerenti tra Windows e CI
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+
+# Prompt di generazione: cifrati con git-crypt (illeggibili su GitHub)
+prompts/** filter=git-crypt diff=git-crypt
+prompts/.gitattributes !filter !diff

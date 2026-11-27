@@ -1,0 +1,26 @@
+#!/bin/sh
+# Blocca il commit di file segreti: tutto ciò che sta in /secrets (tranne
+# il file .example), i .dev.vars del Worker e app/env/local.json.
+# Attivazione (una volta per clone): git config core.hooksPath .githooks
+
+blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
+  -e '^secrets/' \
+  -e '(^|/)\.dev\.vars($|\.)' \
+  -e '^app/env/local\.json$' \
+  | grep -v -E '\.example$')
+
+if [ -n "$blocked" ]; then
+  echo "✗ Commit bloccato: questi file contengono segreti e non vanno versionati:" >&2
+  echo "$blocked" | sed 's/^/    /' >&2
+  echo "  Rimuovili dallo stage con: git restore --staged <file>" >&2
+  exit 1
+fi
+
+# Rete di sicurezza: nessun file in stage deve contenere la chiave git-crypt
+# o una chiave privata.
+if git diff --cached --name-only --diff-filter=ACMR | grep -q -E '\.key$'; then
+  echo "✗ Commit bloccato: file .key in stage." >&2
+  exit 1
+fi
+
+exit 0
