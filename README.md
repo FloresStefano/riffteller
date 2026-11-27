@@ -102,6 +102,44 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 Esegui il comando una volta per ciascuno di `KEY_ENCRYPTION_KEY`,
 `SIGNING_SECRET` e `APP_TOKEN`.
 
+## Risorse Cloudflare (una volta sola)
+
+```bash
+wrangler login
+wrangler r2 bucket create riffteller-audio          # privato: non attivare l'accesso pubblico
+wrangler d1 create riffteller                        # copia il database_id in worker/wrangler.toml
+cd worker
+wrangler d1 migrations apply riffteller --remote     # crea le tabelle
+wrangler secret put SIGNING_SECRET
+wrangler secret put APP_TOKEN
+wrangler secret put KEY_ENCRYPTION_KEY
+wrangler deploy                                      # stampa l'URL → API_BASE_URL
+```
+
+## Worker (`worker/`)
+
+| Endpoint                         | Accesso                     | Contenuto                                            |
+|----------------------------------|-----------------------------|------------------------------------------------------|
+| `GET /today`                     | token app                   | episodio di Accadde oggi del giorno (o l'ultimo)     |
+| `GET /stories?type=&q=&page=&month=` | token app               | catalogo, 20 per pagina; `month=YYYY-MM` per il calendario |
+| `GET /stories/:id`               | token app                   | testo, timing, link, metadati                        |
+| `GET /stream/:id`                | token app                   | playlist HLS con URL firmati validi 5 minuti         |
+| `GET /key/:id`                   | URL firmato, legato all'IP  | chiave AES-128 del racconto                          |
+| `GET /seg/:id/:name`             | URL firmato                 | segmento HLS letto da R2                             |
+
+Il token va nell'header `X-App-Token`. `/key` e `/seg` vengono chiamati
+direttamente dal player, che su iOS e sul web non può aggiungere header: il
+token viene controllato quando `/stream` emette gli URL firmati. Tutte le
+risposte hanno `Cache-Control: no-store`; CORS solo per `ALLOWED_ORIGINS`
+(in `wrangler.toml`); rate limiting per IP.
+
+```bash
+cd worker
+npm test              # unit test (firma, playlist, CORS, chiavi, ricerca)
+npm run test:e2e      # prova completa in locale con D1/R2 simulati (non tocca Cloudflare)
+npm run dev           # Worker in locale con .dev.vars
+```
+
 ## GitHub Secrets
 
 Da impostare in *Settings → Secrets and variables → Actions* del repository.

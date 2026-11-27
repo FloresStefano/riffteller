@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 
 /** Esegue un comando e restituisce stdout; errore con stderr se l'uscita non è 0. */
-export function run(cmd, args, { cwd } = {}) {
+export function run(cmd, args, { cwd, shell = false } = {}) {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { cwd, windowsHide: true });
+    const p = spawn(cmd, args, { cwd, shell, windowsHide: true });
     let out = '';
     let err = '';
     p.stdout.on('data', (d) => (out += d));

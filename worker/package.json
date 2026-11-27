@@ -1,0 +1,16 @@
+{
+  "name": "riffteller-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --var ALLOW_LOCALHOST:true",
+    "deploy": "wrangler deploy",
+    "migrate:local": "wrangler d1 migrations apply riffteller --local",
+    "migrate:remote": "wrangler d1 migrations apply riffteller --remote",
+    "test": "node --test test/",
+    "test:e2e": "node --no-deprecation scripts/local-e2e.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.0"
+  }
+}
