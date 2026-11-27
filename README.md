@@ -151,10 +151,10 @@ per iOS serve un Mac con Xcode.
 ## GitHub Actions
 
 - `.github/workflows/web.yml` – analisi, test, build web Flutter (CanvasKit) e
-  deploy su Cloudflare Pages (progetto `riffteller`).
+  deploy su Cloudflare come Worker con file statici (`app/wrangler.jsonc`, Pages ora fa parte di Workers).
 - `.github/workflows/worker.yml` – test, migrazioni D1 e deploy del Worker.
 
-Il progetto Pages va creato una volta: `wrangler pages project create riffteller --production-branch=main`.
+Indirizzi attuali: web app https://riffteller.explore-ai.workers.dev, API https://riffteller-api.explore-ai.workers.dev.
 
 ## GitHub Secrets
 
@@ -163,7 +163,7 @@ Nessun'altra chiave va su GitHub.
 
 | Secret                  | Uso                                              |
 |-------------------------|--------------------------------------------------|
-| `CLOUDFLARE_API_TOKEN`  | Deploy del Worker e della web app su Pages       |
-| `CLOUDFLARE_ACCOUNT_ID` | Deploy del Worker e della web app su Pages       |
+| `CLOUDFLARE_API_TOKEN`  | Deploy del Worker e e della web app            |
+| `CLOUDFLARE_ACCOUNT_ID` | Deploy del Worker e e della web app            |
 | `API_BASE_URL`          | Passato alla build web con `--dart-define`       |
 | `APP_TOKEN`             | Passato alla build web con `--dart-define`       |
