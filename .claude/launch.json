@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "worker-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["worker/scripts/demo-local.mjs"],
+      "port": 8788,
+      "url": "http://127.0.0.1:8788"
+    },
+    {
+      "name": "web-app",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["app/tool/serve_web.mjs", "5173"],
+      "port": 5173
+    }
+  ]
+}

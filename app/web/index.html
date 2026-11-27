@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Riff Teller – racconti musicali narrati">
+  <meta name="theme-color" content="#07060D">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Riff Teller">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Riff Teller</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #07060D; }
+    /* Il testo è disegnato su canvas (CanvasKit): niente selezione né menu. */
+    body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  </style>
+
+  <!-- Streaming HLS cifrato sui browser senza HLS nativo -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.19/dist/hls.min.js"
+          integrity="sha384-eIepVstlIv9sSqP0mAsB37yZCJzcs0Y9qhxne7qDj9mO6EneOgR3uvZy28Xn6XqH"
+          crossorigin="anonymous"></script>
+</head>
+<body oncontextmenu="return false;">
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

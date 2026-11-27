@@ -140,6 +140,19 @@ npm run test:e2e      # prova completa in locale con D1/R2 simulati (non tocca C
 npm run dev           # Worker in locale con .dev.vars
 ```
 
+## App (`app/`)
+
+Vedi [app/README.md](app/README.md). Per Android serve Android Studio (SDK);
+per iOS serve un Mac con Xcode.
+
+## GitHub Actions
+
+- `.github/workflows/web.yml` – analisi, test, build web Flutter (CanvasKit) e
+  deploy su Cloudflare Pages (progetto `riffteller`).
+- `.github/workflows/worker.yml` – test, migrazioni D1 e deploy del Worker.
+
+Il progetto Pages va creato una volta: `wrangler pages project create riffteller --production-branch=main`.
+
 ## GitHub Secrets
 
 Da impostare in *Settings → Secrets and variables → Actions* del repository.
