@@ -156,7 +156,10 @@ class _PlayerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = detail.summary;
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final coverSize = wide ? 300.0 : (MediaQuery.sizeOf(context).height < 720 ? 120.0 : 170.0);
+    final height = MediaQuery.sizeOf(context).height;
+    // Su schermi bassi la copertina sparisce, per lasciare spazio al testo.
+    final showCover = wide || height >= 700;
+    final coverSize = wide ? 300.0 : (height < 780 ? 120.0 : 170.0);
     final colors = RT.paletteFor(s.id);
     final subtitle = s.type == StoryType.famousSong
         ? [s.artist, if (s.year != null) '${s.year}'].whereType<String>().join(' · ')
@@ -165,16 +168,18 @@ class _PlayerPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [BoxShadow(color: colors[0].withValues(alpha: 0.35), blurRadius: 40, spreadRadius: -6)],
+        if (showCover) ...[
+          Center(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [BoxShadow(color: colors[0].withValues(alpha: 0.35), blurRadius: 40, spreadRadius: -6)],
+              ),
+              child: Hero(tag: 'cover-${s.id}', child: CoverArt(seed: s.id, size: coverSize, radius: 28)),
             ),
-            child: Hero(tag: 'cover-${s.id}', child: CoverArt(seed: s.id, size: coverSize, radius: 28)),
           ),
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 16),
+        ],
         Text(s.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: RT.display(wide ? 28 : 24)),
         const SizedBox(height: 4),
         Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: RT.textDim, fontSize: 15)),
