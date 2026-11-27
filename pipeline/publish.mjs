@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pubblica un racconto: voce → timing → HLS cifrato → R2 → link → D1.
+// Pubblica un racconto: voce → timing → HLS cifrato → Workers KV → link → D1.
 //
 //   node pipeline/publish.mjs <story.json> [--dry-run] [--replace]
 //
@@ -18,7 +18,7 @@ import { encodeHls } from './lib/hls.mjs';
 import { wrapKey } from './lib/keywrap.mjs';
 import { findSongLinks } from './lib/links.mjs';
 import { ffprobeDuration } from './lib/proc.mjs';
-import { uploadHls } from './lib/r2.mjs';
+import { uploadHls } from './lib/kv.mjs';
 import { prepareStory } from './lib/story.mjs';
 import { buildTiming } from './lib/timing.mjs';
 import { textToSpeech } from './lib/tts.mjs';
@@ -94,9 +94,9 @@ async function main() {
     return;
   }
 
-  // 6. Upload su R2
+  // 6. Upload su Workers KV
   const prefix = `stories/${story.id}`;
-  console.log('▶ Upload R2');
+  console.log('▶ Upload Workers KV');
   await uploadHls(cfg, prefix, hls);
 
   // 7. D1

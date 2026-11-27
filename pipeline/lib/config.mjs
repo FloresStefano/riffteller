@@ -26,11 +26,6 @@ export function loadConfig() {
       apiToken: e.CLOUDFLARE_API_TOKEN,
       d1Name: e.D1_DATABASE_NAME || 'riffteller',
     },
-    r2: {
-      accessKeyId: e.R2_ACCESS_KEY_ID,
-      secretAccessKey: e.R2_SECRET_ACCESS_KEY,
-      bucket: e.R2_BUCKET || 'riffteller-audio',
-    },
     kek: e.KEY_ENCRYPTION_KEY,
     youtubeApiKey: e.YOUTUBE_API_KEY || '',
   };

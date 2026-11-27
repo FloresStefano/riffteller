@@ -9,7 +9,7 @@ workers_dev = true
 
 [vars]
 # Origini ammesse dal CORS (separate da virgola): il dominio della web app.
-ALLOWED_ORIGINS = "https://riffteller.pages.dev"
+ALLOWED_ORIGINS = "https://riffteller.explore-ai.workers.dev"
 # Validità in secondi degli URL firmati (playlist, segmenti, chiave).
 SIGNED_URL_TTL = "300"
 
@@ -19,9 +19,11 @@ database_name = "riffteller"
 database_id = "2fcda056-5dfa-4de0-9b18-2b59c1d6b863"
 migrations_dir = "migrations"
 
-[[r2_buckets]]
+# Playlist e segmenti HLS cifrati (privati: letti solo dal Worker).
+# Chiavi: stories/<id>/index.m3u8, stories/<id>/seg_000.ts, …
+[[kv_namespaces]]
 binding = "AUDIO"
-bucket_name = "riffteller-audio"
+id = "e736181816034cf7bad8b855fc1eea0a"
 
 # Rate limiting per IP (Workers Rate Limiting API; period ammessi: 10 o 60 s).
 [[ratelimits]]

@@ -1,4 +1,4 @@
-name: Web app → Cloudflare Pages
+name: Web app → Cloudflare
 
 on:
   push:
@@ -38,9 +38,11 @@ jobs:
           --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
           --dart-define=APP_TOKEN=${{ secrets.APP_TOKEN }}
 
-      - name: Deploy su Cloudflare Pages
+      # Cloudflare Pages ora fa parte di Workers: file statici da app/wrangler.jsonc.
+      - name: Deploy su Cloudflare
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy app/build/web --project-name=riffteller --branch=main
+          workingDirectory: app
+          command: deploy

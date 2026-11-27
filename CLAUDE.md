@@ -70,7 +70,7 @@ per Accadde oggi.
 4. timing per parola e per frase (`lib/timing.mjs`);
 5. ffmpeg: HLS con segmenti AAC mono 48 kbps da circa 10 s, cifrati AES-128
    (`lib/hls.mjs`);
-6. upload su R2 sotto `stories/<id>/` (`lib/r2.mjs`);
+6. upload su Workers KV sotto `stories/<id>/` (`lib/kv.mjs`);
 7. inserimento in D1 (`lib/d1.mjs`) con la chiave AES cifrata con
    `KEY_ENCRYPTION_KEY` (`lib/keywrap.mjs`).
 
@@ -83,5 +83,5 @@ intermedi vanno in `output/` (ignorata da git). Lo schema D1 è in
 - Non leggere, stampare o committare il contenuto di `secrets/`,
   `worker/.dev.vars` o `app/env/local.json`.
 - L'hook `.githooks/pre-commit` blocca questi file; non usare `--no-verify`.
-- Prima di creare risorse su Cloudflare (R2, D1, Worker, Pages) chiedi
+- Prima di creare risorse su Cloudflare (KV, D1, Worker, Pages) chiedi
   conferma all'utente.

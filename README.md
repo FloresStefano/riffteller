@@ -5,7 +5,13 @@ Racconti musicali narrati. Il progetto ha due parti:
 - un'**app Flutter** (web, iOS, Android) che fa solo da vetrina: ascolto,
   testo sincronizzato, link alla canzone originale;
 - una **pipeline locale** con cui Claude Code genera i racconti, li fa leggere
-  a una voce ElevenLabs e li pubblica su Cloudflare (R2 + D1 + Worker).
+  a una voce ElevenLabs e li pubblica su Cloudflare (Workers KV + D1 + Worker).
+
+Tutto sta nei piani gratuiti di Cloudflare, senza carta di credito. L'audio è
+su Workers KV (privato): il limite gratuito di 1 GB basta per circa 500
+racconti, e 100.000 letture al giorno corrispondono a circa 3.000 ascolti al
+giorno. Oltre, si può passare a R2 cambiando solo `pipeline/lib/kv.mjs` e la
+lettura in `worker/src/index.js`.
 
 | Cartella    | Contenuto                                                        |
 |-------------|------------------------------------------------------------------|
@@ -58,10 +64,7 @@ con un errore finché ne resta anche uno.
 | `ELEVENLABS_VOICE_ID`   | elevenlabs.io → Voices → scegli una voce italiana narrativa → menu ⋯ → Copy voice ID                         |
 | `ELEVENLABS_MODEL_ID`   | Lascia `eleven_multilingual_v2` (supporta l'italiano)                                                        |
 | `CLOUDFLARE_ACCOUNT_ID` | dash.cloudflare.com → home dell'account, colonna destra «Account ID» (oppure `wrangler whoami`)              |
-| `CLOUDFLARE_API_TOKEN`  | dash.cloudflare.com → My Profile → API Tokens → Create Token → Custom: *Workers Scripts:Edit*, *D1:Edit*, *Workers R2 Storage:Edit*, *Cloudflare Pages:Edit*, *Account Settings:Read* |
-| `R2_ACCESS_KEY_ID`      | dash.cloudflare.com → R2 → Manage R2 API Tokens → Create API token → *Object Read & Write*, solo sul bucket `riffteller-audio` |
-| `R2_SECRET_ACCESS_KEY`  | Stessa schermata del punto sopra (viene mostrato una sola volta)                                             |
-| `R2_BUCKET`             | Lascia `riffteller-audio`                                                                                    |
+| `CLOUDFLARE_API_TOKEN`  | dash.cloudflare.com → My Profile → API Tokens → Create Token → Custom token, permessi a livello di *Account*: *Workers Scripts:Edit*, *Workers KV Storage:Edit*, *D1:Edit*, *Cloudflare Pages:Edit*, *Account Settings:Read* |
 | `D1_DATABASE_NAME`      | Lascia `riffteller`                                                                                          |
 | `KEY_ENCRYPTION_KEY`    | Generala tu (vedi sotto). **Deve essere identica** in `worker/.dev.vars` e nel secret del Worker            |
 | `YOUTUBE_API_KEY`       | Facoltativa. console.cloud.google.com → abilita *YouTube Data API v3* → Credentials → Create API key         |
@@ -106,7 +109,7 @@ Esegui il comando una volta per ciascuno di `KEY_ENCRYPTION_KEY`,
 
 ```bash
 wrangler login
-wrangler r2 bucket create riffteller-audio          # privato: non attivare l'accesso pubblico
+wrangler kv namespace create riffteller-audio       # copia l'id in worker/wrangler.toml ([[kv_namespaces]])
 wrangler d1 create riffteller                        # copia il database_id in worker/wrangler.toml
 cd worker
 wrangler d1 migrations apply riffteller --remote     # crea le tabelle
@@ -125,7 +128,7 @@ wrangler deploy                                      # stampa l'URL → API_BASE
 | `GET /stories/:id`               | token app                   | testo, timing, link, metadati                        |
 | `GET /stream/:id`                | token app                   | playlist HLS con URL firmati validi 5 minuti         |
 | `GET /key/:id`                   | URL firmato, legato all'IP  | chiave AES-128 del racconto                          |
-| `GET /seg/:id/:name`             | URL firmato                 | segmento HLS letto da R2                             |
+| `GET /seg/:id/:name`             | URL firmato                 | segmento HLS letto da Workers KV                     |
 
 Il token va nell'header `X-App-Token`. `/key` e `/seg` vengono chiamati
 direttamente dal player, che su iOS e sul web non può aggiungere header: il
@@ -136,7 +139,7 @@ risposte hanno `Cache-Control: no-store`; CORS solo per `ALLOWED_ORIGINS`
 ```bash
 cd worker
 npm test              # unit test (firma, playlist, CORS, chiavi, ricerca)
-npm run test:e2e      # prova completa in locale con D1/R2 simulati (non tocca Cloudflare)
+npm run test:e2e      # prova completa in locale con D1/KV simulati (non tocca Cloudflare)
 npm run dev           # Worker in locale con .dev.vars
 ```
 

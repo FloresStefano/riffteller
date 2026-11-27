@@ -5,7 +5,7 @@
 //   GET /stories/:id                    testo, timing, link, metadati
 //   GET /stream/:id                     playlist HLS con URL firmati (5 min)
 //   GET /key/:id?exp&sig                chiave AES-128 (URL firmato, legato all'IP)
-//   GET /seg/:id/:name?exp&sig          segmento HLS da R2 (URL firmato)
+//   GET /seg/:id/:name?exp&sig          segmento HLS da Workers KV (URL firmato)
 //
 // Token app (header X-App-Token) obbligatorio su /today, /stories e /stream.
 // /key e /seg vengono richiesti direttamente dal player, che non può
@@ -72,9 +72,9 @@ export default {
         if (!(await verifySigned(env.SIGNING_SECRET, url))) return error(403, 'firma non valida o scaduta', cors);
         const media = await getMedia(env.DB, id);
         if (!media) return error(404, 'non trovato', cors);
-        const obj = await env.AUDIO.get(`${media.hls_prefix}/${name}`);
-        if (!obj) return error(404, 'non trovato', cors);
-        return respond(obj.body, 200, cors, { 'content-type': 'video/mp2t' });
+        const seg = await env.AUDIO.get(`${media.hls_prefix}/${name}`, { type: 'stream' });
+        if (!seg) return error(404, 'non trovato', cors);
+        return respond(seg, 200, cors, { 'content-type': 'video/mp2t' });
       }
 
       if (route === 'key' && parts.length === 2) {
@@ -123,12 +123,12 @@ export default {
         if (!ID.test(id)) return error(404, 'non trovato', cors);
         const media = await getMedia(env.DB, id);
         if (!media) return error(404, 'non trovato', cors);
-        const obj = await env.AUDIO.get(`${media.hls_prefix}/index.m3u8`);
-        if (!obj) return error(404, 'non trovato', cors);
+        const playlist = await env.AUDIO.get(`${media.hls_prefix}/index.m3u8`, { type: 'text' });
+        if (!playlist) return error(404, 'non trovato', cors);
         // La chiave è firmata anche con l'IP del client.
         const exp = Math.floor(Date.now() / 1000) + ttl;
         const keySig = await sign(env.SIGNING_SECRET, keySignPath(id, ip), exp);
-        const m3u8 = await rewritePlaylist(await obj.text(), {
+        const m3u8 = await rewritePlaylist(playlist, {
           origin: url.origin,
           id,
           secret: env.SIGNING_SECRET,

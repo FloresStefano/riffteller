@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prova end-to-end in locale, senza toccare Cloudflare:
-// D1 e R2 simulati da wrangler, un racconto finto con un tono di 25 s
+// D1 e Workers KV simulati da wrangler, un racconto finto con un tono di 25 s
 // cifrato dalla pipeline vera, poi richieste al Worker e decodifica dello
 // stream HLS con ffmpeg (che scarica chiave e segmenti dagli URL firmati).
 //
@@ -76,10 +76,10 @@ VALUES (${['ao-' + today, 'accadde_oggi', today, today.slice(5), 'Accadde oggi d
   writeFileSync(join(TMP, 'seed.sql'), seed);
   await wrangler(['d1', 'execute', 'riffteller', '--local', '--persist-to', PERSIST, '--file', join(TMP, 'seed.sql')]);
 
-  // 3. R2 locale
-  console.log('… upload R2 locale');
+  // 3. KV locale
+  console.log('… upload KV locale');
   for (const f of ['index.m3u8', ...hls.segments]) {
-    await wrangler(['r2', 'object', 'put', `riffteller-audio/${prefix}/${f}`, '--local', '--persist-to', PERSIST, '--file', join(hls.dir, f)]);
+    await wrangler(['kv', 'key', 'put', `${prefix}/${f}`, '--binding', 'AUDIO', '--local', '--persist-to', PERSIST, '--path', join(hls.dir, f)]);
   }
 
   // 4. Avvio del Worker

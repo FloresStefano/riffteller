@@ -15,7 +15,7 @@ CREATE TABLE stories (
   link_apple    TEXT,
   link_youtube  TEXT,
   link_spotify  TEXT,
-  hls_prefix    TEXT NOT NULL,
+  hls_prefix    TEXT NOT NULL,                 -- prefisso delle chiavi KV (stories/<id>)
   segment_count INTEGER NOT NULL,
   status        TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'hidden')),
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))

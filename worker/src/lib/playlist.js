@@ -1,4 +1,4 @@
-// Riscrive la playlist HLS salvata in R2: chiave e segmenti diventano URL
+// Riscrive la playlist HLS salvata in Workers KV: chiave e segmenti diventano URL
 // assoluti firmati e a scadenza.
 import { signedPath } from './security.js';
 

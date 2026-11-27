@@ -87,6 +87,11 @@ test('links: sceglie la traccia originale ed evita karaoke/cover', () => {
   assert.match(searchLinks('Let It Be', 'The Beatles').spotify, /^https:\/\/open\.spotify\.com\/search\/Let%20It%20Be%20The%20Beatles$/);
 });
 
+test('kv: id del namespace AUDIO letto da wrangler.toml', async () => {
+  const { namespaceId } = await import('../lib/kv.mjs');
+  assert.match(namespaceId(), /^[0-9a-f]{32}$/);
+});
+
 test('hls: segmenti AAC mono cifrati AES-128 e decifrabili con la chiave', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'riff-hls-'));
   try {

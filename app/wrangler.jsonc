@@ -1,0 +1,12 @@
+// Web app Flutter su Cloudflare (Workers con file statici, ex Pages).
+// Deploy: flutter build web … && wrangler deploy (dalla cartella app/).
+{
+  "$schema": "https://unpkg.com/wrangler@4.169.0/config-schema.json",
+  "name": "riffteller",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./build/web",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": { "enabled": true }
+}

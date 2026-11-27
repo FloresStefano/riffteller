@@ -98,9 +98,9 @@ async function main() {
   console.log('… D1 locale');
   await wrangler(['d1', 'migrations', 'apply', 'riffteller', '--local', '--persist-to', PERSIST]);
   await wrangler(['d1', 'execute', 'riffteller', '--local', '--persist-to', PERSIST, '--file', join(TMP, 'seed.sql')]);
-  console.log('… R2 locale');
+  console.log('… KV locale');
   for (const f of ['index.m3u8', ...hls.segments]) {
-    await wrangler(['r2', 'object', 'put', `riffteller-audio/${prefix}/${f}`, '--local', '--persist-to', PERSIST, '--file', join(hls.dir, f)]);
+    await wrangler(['kv', 'key', 'put', `${prefix}/${f}`, '--binding', 'AUDIO', '--local', '--persist-to', PERSIST, '--path', join(hls.dir, f)]);
   }
 
   console.log(`… Worker su http://127.0.0.1:${PORT}`);
