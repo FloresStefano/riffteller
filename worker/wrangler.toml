@@ -16,8 +16,7 @@ SIGNED_URL_TTL = "300"
 [[d1_databases]]
 binding = "DB"
 database_name = "riffteller"
-# Sostituisci con l'id restituito da `wrangler d1 create riffteller`.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2fcda056-5dfa-4de0-9b18-2b59c1d6b863"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
