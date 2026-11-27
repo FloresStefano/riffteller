@@ -36,28 +36,47 @@ Episodio per la sezione **Accadde oggi**. Senza data si usa quella di oggi.
 1. Esegui `node pipeline/check-secrets.mjs`: se fallisce, fermati e indica
    all'utente quali valori mancano.
 2. Leggi il prompt corrispondente in `prompts/`.
-3. Per *Accadde oggi*: recupera da D1 gli eventi già pubblicati per quel
-   giorno e mese.
+3. Per *Accadde oggi*: `node pipeline/events.mjs <MM-DD>` elenca gli eventi
+   già pubblicati per quella data; scegline altri.
 4. Scrivi il racconto, poi verifica date e fatti su fonti affidabili.
-5. Solo *Famous Song*: cerca i link ufficiali alla canzone (Apple Music via
-   iTunes Search API, ricerche YouTube Music e Spotify, video ufficiale via
-   YouTube Data API se la chiave c'è).
-6. **Mostra all'utente l'anteprima**: testo, tag, link e fonti. Non procedere
-   senza una conferma esplicita.
-7. Dopo la conferma lancia la pipeline e pubblica.
+5. Solo *Famous Song*: `node pipeline/links.mjs "<titolo>" "<artista>"` trova
+   i link ufficiali (Apple Music via iTunes Search API, ricerche YouTube Music
+   e Spotify, video ufficiale via YouTube Data API se la chiave c'è). Controlla
+   che il link Apple punti alla versione originale.
+6. **Mostra all'utente l'anteprima**: testo, tag, link, eventi e fonti. Non
+   procedere senza una conferma esplicita.
+7. Dopo la conferma scrivi `output/<id>/story.json` (formato in
+   `pipeline/lib/story.mjs`) e lancia:
+
+   ```bash
+   node pipeline/publish.mjs output/<id>/story.json
+   ```
+
+   Opzioni: `--dry-run` (solo voce, timing e HLS in locale), `--replace`
+   (sostituisce un racconto già pubblicato con lo stesso id).
+
+Id dei racconti: `fs-<titolo>-<artista>` per Famous Song, `ao-<YYYY-MM-DD>`
+per Accadde oggi.
 
 ## Pipeline (`pipeline/`)
 
-1. ElevenLabs text-to-speech *with-timestamps*: audio e allineamento per
-   carattere.
-2. Allineamento convertito in timing per parola e per frase (JSON).
-3. ffmpeg: HLS con segmenti AAC mono 48 kbps da circa 10 s, cifrati AES-128.
-4. Upload dei segmenti su R2 (bucket privato, API S3).
-5. Link alla canzone originale (solo Famous Song, solo fonti ufficiali).
-6. Inserimento in D1, con la chiave AES cifrata con `KEY_ENCRYPTION_KEY`.
+`publish.mjs` esegue in ordine:
 
-Ogni comando della pipeline chiama `checkSecrets()` all'avvio. Testi e audio
-intermedi vanno in `output/` (ignorata da git).
+1. controllo dei segreti e di D1 (id già presente, eventi già usati);
+2. link alla canzone originale (solo Famous Song, solo fonti ufficiali);
+3. ElevenLabs text-to-speech *with-timestamps* (`lib/tts.mjs`): audio e
+   allineamento per carattere; se il testo non è cambiato riusa l'audio già
+   generato in `output/<id>/` e non consuma crediti;
+4. timing per parola e per frase (`lib/timing.mjs`);
+5. ffmpeg: HLS con segmenti AAC mono 48 kbps da circa 10 s, cifrati AES-128
+   (`lib/hls.mjs`);
+6. upload su R2 sotto `stories/<id>/` (`lib/r2.mjs`);
+7. inserimento in D1 (`lib/d1.mjs`) con la chiave AES cifrata con
+   `KEY_ENCRYPTION_KEY` (`lib/keywrap.mjs`).
+
+Test: `cd pipeline && npm test` (non usa servizi esterni). Testi e audio
+intermedi vanno in `output/` (ignorata da git). Lo schema D1 è in
+`worker/migrations/`.
 
 ## Segreti
 

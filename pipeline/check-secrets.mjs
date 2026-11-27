@@ -14,7 +14,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PLACEHOLDER = 'INSERISCI_QUI';
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Variabili che possono restare vuote.
 const OPTIONAL = new Set(['YOUTUBE_API_KEY']);
