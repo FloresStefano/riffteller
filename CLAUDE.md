@@ -54,11 +54,28 @@ Id dei racconti: `fs-<titolo>-<artista>`.
    allineamento per carattere; se il testo non è cambiato riusa l'audio già
    generato in `output/<id>/` e non consuma crediti;
 4. timing per parola e per frase (`lib/timing.mjs`);
-5. ffmpeg: HLS con segmenti AAC mono 48 kbps da circa 10 s, cifrati AES-128
+5. **sigla** (`lib/sigla.mjs`): testa musicale prima della voce e coda dopo,
+   con il volume della musica adattato a quello della voce; il timing del
+   testo viene spostato della durata della testa;
+6. ffmpeg: HLS con segmenti AAC mono 48 kbps da circa 10 s, cifrati AES-128
    (`lib/hls.mjs`);
-6. upload su Workers KV sotto `stories/<id>/` (`lib/kv.mjs`);
-7. inserimento in D1 (`lib/d1.mjs`) con la chiave AES cifrata con
+7. upload su Workers KV sotto `stories/<id>/` (`lib/kv.mjs`);
+8. inserimento in D1 (`lib/d1.mjs`) con la chiave AES cifrata con
    `KEY_ENCRYPTION_KEY` (`lib/keywrap.mjs`).
+
+### Sigla
+
+- Musica: `pipeline/sigla/sigla.mp3` (non versionata). Tempi e volume:
+  `pipeline/sigla/sigla.json`.
+- Schema: 10 s di musica → sfuma in 4 s → 2 s di silenzio → **voce** → 2 s di
+  silenzio → la musica riparte da dove si era fermata, sale in 4 s → 10 s piena
+  → sfuma piano in 6 s.
+- Per cambiare sigla a tutti i racconti: sostituisci il file (e i tempi, se
+  servono) e ripubblica ognuno con
+  `node pipeline/publish.mjs output/<id>/story.json --replace`.
+  La voce già generata viene riusata se il testo non cambia: **nessun credito
+  ElevenLabs**. `--rigenera-voce` la rifà (consuma crediti), `--senza-sigla`
+  pubblica solo la voce.
 
 Test: `cd pipeline && npm test` (non usa servizi esterni). Testi e audio
 intermedi vanno in `output/` (ignorata da git). Lo schema D1 è in

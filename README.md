@@ -17,12 +17,20 @@ lettura in `worker/src/index.js`.
 |-------------|------------------------------------------------------------------|
 | `app/`      | App Flutter (vetrina)                                            |
 | `worker/`   | API Cloudflare Worker                                            |
-| `pipeline/` | Script locali: voce, timing, HLS, link, upload                   |
+| `pipeline/` | Script locali: voce, timing, sigla, HLS, link, upload            |
 | `prompts/`  | Prompt di generazione, **cifrati con git-crypt**                 |
 | `secrets/`  | Chiave git-crypt e `.env` della pipeline (**mai versionati**)    |
 | `output/`   | Testi e audio generati (ignorato da git)                         |
 
 Le istruzioni per Claude Code sono in [CLAUDE.md](CLAUDE.md).
+
+### Sigla
+
+Ogni racconto ha una testa e una coda musicale. Il brano va in
+`pipeline/sigla/sigla.mp3`: **non è versionato**, perché le licenze dei
+brani gratuiti di solito non permettono di ridistribuire il file così com'è.
+Dopo un clone va rimesso a mano. Tempi e volume sono in
+`pipeline/sigla/sigla.json`; lo schema è descritto in CLAUDE.md.
 
 ## Prerequisiti
 

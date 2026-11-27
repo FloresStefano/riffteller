@@ -1,0 +1,23 @@
+{
+  "_comment": "Sigla di Riff Teller: testa e coda musicale per tutti i racconti. Per cambiare musica sostituisci sigla.mp3 (non versionato) e, se serve, i tempi qui sotto. Tempi in secondi.",
+  "file": "sigla.mp3",
+
+  "intro": {
+    "start": 0,
+    "full": 10,
+    "fadeOut": 4,
+    "silenceAfter": 2
+  },
+
+  "outro": {
+    "silenceBefore": 2,
+    "start": "continua",
+    "fadeIn": 4,
+    "full": 10,
+    "fadeOut": 6
+  },
+
+  "_comment_volume": "La musica viene portata in automatico a 'musicBelowVoiceDb' dB sotto il volume medio della voce. Metti un numero in 'gainDb' per forzare un guadagno fisso.",
+  "musicBelowVoiceDb": 2,
+  "gainDb": null
+}

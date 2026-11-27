@@ -43,3 +43,8 @@ build/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Musica della sigla (licenza del brano: non ridistribuire il file)
+/pipeline/sigla/*.mp3
+/pipeline/sigla/*.wav
+/pipeline/sigla/*.m4a

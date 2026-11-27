@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-// Pubblica un racconto: voce → timing → HLS cifrato → Workers KV → link → D1.
+// Pubblica un racconto: voce → timing → sigla → HLS cifrato → Workers KV → link → D1.
 //
-//   node pipeline/publish.mjs <story.json> [--dry-run] [--replace]
+//   node pipeline/publish.mjs <story.json> [--dry-run] [--replace] [--senza-sigla]
 //
-// --dry-run  si ferma dopo l'HLS locale: niente upload né D1 (la voce viene
-//            comunque generata, e riusata ai lanci successivi)
-// --replace  sostituisce un racconto con lo stesso id già presente in D1
+// --dry-run      si ferma dopo l'HLS locale: niente upload né D1 (la voce viene
+//                comunque generata, e riusata ai lanci successivi)
+// --replace      sostituisce un racconto con lo stesso id già presente in D1
+//                (utile anche per rimettere la sigla nuova: la voce non si rigenera)
+// --senza-sigla  pubblica solo la voce, senza testa e coda musicale
+// --rigenera-voce rifà la voce con ElevenLabs anche se il testo non è cambiato
+//                (consuma crediti: serve solo se hai cambiato voce)
 //
 // I file intermedi vanno in output/<id>/. Se il testo non è cambiato, l'audio
 // già generato viene riusato e non si consumano crediti ElevenLabs.
@@ -19,6 +23,7 @@ import { wrapKey } from './lib/keywrap.mjs';
 import { findSongLinks } from './lib/links.mjs';
 import { ffprobeDuration } from './lib/proc.mjs';
 import { uploadHls } from './lib/kv.mjs';
+import { buildEpisode, loadSiglaConfig, offsetTiming } from './lib/sigla.mjs';
 import { prepareStory } from './lib/story.mjs';
 import { buildTiming } from './lib/timing.mjs';
 import { textToSpeech } from './lib/tts.mjs';
@@ -27,6 +32,8 @@ const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith('--'));
 const dryRun = args.includes('--dry-run');
 const replace = args.includes('--replace');
+const noSigla = args.includes('--senza-sigla');
+const regenVoice = args.includes('--rigenera-voce');
 
 async function main() {
   if (!file) throw new Error('Uso: node pipeline/publish.mjs <story.json> [--dry-run] [--replace]');
@@ -62,8 +69,12 @@ async function main() {
   const audioPath = join(outDir, 'narration.mp3');
   let alignment;
   const cached = existsSync(alignPath) && existsSync(audioPath) ? JSON.parse(readFileSync(alignPath, 'utf8')) : null;
-  if (cached?.textHash === textHash) {
-    console.log('▶ Voce: riuso l’audio già generato');
+  // Stesso testo → si riusa l'audio, anche se nel frattempo è cambiata la voce:
+  // così ripubblicare (es. per una sigla nuova) non consuma crediti.
+  const sameText = cached && (cached.textHash === textHash || cached.alignment?.characters?.join('') === story.text);
+  if (sameText && !regenVoice) {
+    const otherVoice = cached.textHash !== textHash;
+    console.log(`▶ Voce: riuso l’audio già generato${otherVoice ? ' (fatto con un’altra voce: --rigenera-voce per rifarlo)' : ''}`);
     alignment = cached.alignment;
   } else {
     console.log('▶ Voce (ElevenLabs)');
@@ -71,15 +82,26 @@ async function main() {
     writeFileSync(alignPath, JSON.stringify({ textHash, alignment }));
   }
 
-  // 4. Timing per parola e frase
+  // 4. Timing per parola e frase (riferito alla sola voce)
   const duration = await ffprobeDuration(audioPath);
-  const timing = buildTiming(story.text, alignment, duration);
-  writeFileSync(join(outDir, 'timing.json'), JSON.stringify(timing));
-  console.log(`▶ Timing: ${timing.words.length} parole, ${timing.sentences.length} frasi, ${(timing.durationMs / 60000).toFixed(2)} min`);
+  let timing = buildTiming(story.text, alignment, duration);
+  console.log(`▶ Timing: ${timing.words.length} parole, ${timing.sentences.length} frasi, voce ${(timing.durationMs / 60000).toFixed(2)} min`);
 
-  // 5. HLS cifrato
+  // 5. Sigla: testa e coda musicale (pipeline/sigla/sigla.json)
+  let episodePath = audioPath;
+  if (!noSigla) {
+    console.log('▶ Sigla');
+    const sigla = loadSiglaConfig();
+    episodePath = join(outDir, 'episode.wav');
+    const ep = await buildEpisode(audioPath, episodePath, sigla);
+    timing = offsetTiming(timing, ep.voiceOffsetMs, Math.round(ep.durationSec * 1000));
+    console.log(`  musica ${ep.gainDb} dB · voce da ${(ep.voiceOffsetMs / 1000).toFixed(1)} s · totale ${(ep.durationSec / 60).toFixed(2)} min`);
+  }
+  writeFileSync(join(outDir, 'timing.json'), JSON.stringify(timing));
+
+  // 6. HLS cifrato
   console.log('▶ HLS AES-128');
-  const hls = await encodeHls(audioPath, outDir);
+  const hls = await encodeHls(episodePath, outDir);
   console.log(`  ${hls.segments.length} segmenti in ${hls.dir}`);
   const wrapped = wrapKey(hls.key, cfg.kek);
   hls.key.fill(0);
