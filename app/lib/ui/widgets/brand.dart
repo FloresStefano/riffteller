@@ -81,7 +81,7 @@ BoxDecoration _barDecoration(double opacity) => BoxDecoration(color: AppColors.b
 const micImage = AssetImage('assets/images/mic.webp');
 
 /// Badge del marchio: più alto della barra, "galleggia" sporgendo sotto.
-const micBadgeSize = 88.0;
+const micBadgeSize = 70.0;
 const _badgeTop = 6.0;
 
 /// Quanto sporge il badge sotto la barra: chi sta sotto lascia questo spazio.
