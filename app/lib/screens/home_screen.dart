@@ -62,7 +62,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_updateBadgeRoom);
+    // Le posizioni vanno lette dopo il layout del fotogramma, non durante lo scorrimento.
+    _scroll.addListener(() => WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _updateBadgeRoom();
+        }));
   }
 
   final _viewKey = GlobalKey();
