@@ -13,7 +13,6 @@ import '../ui/widgets/mini_player.dart';
 import '../ui/widgets/skeleton.dart';
 import '../ui/widgets/states.dart';
 import '../ui/widgets/story_cards.dart';
-import '../ui/nav.dart';
 import 'welcome_screen.dart';
 
 /// Home di Famous Song: in evidenza, continua ad ascoltare, filtri per
@@ -42,9 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Object? _error;
   int _gen = 0;
 
-  // in evidenza e filtri disponibili
-  StorySummary? _featured;
-  bool _featuredLoaded = false;
+  // filtri disponibili
   Facets? _facets;
 
   bool get _filtering => _q.isNotEmpty || _decade != null || _genre != null;
@@ -66,21 +63,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refresh() async {
     _resetCatalog();
-    await Future.wait([_loadMore(), _loadHeader()]);
+    await Future.wait([_loadMore(), _loadFacets()]);
   }
 
-  Future<void> _loadHeader() async {
+  Future<void> _loadFacets() async {
     try {
-      final results = await Future.wait([_api.facets(), _api.stories(sort: StorySort.recent)]);
-      if (!mounted) return;
-      setState(() {
-        _facets = results[0] as Facets;
-        final first = (results[1] as StoryPage).items;
-        _featured = first.isEmpty ? null : first.first;
-        _featuredLoaded = true;
-      });
+      final facets = await _api.facets();
+      if (mounted) setState(() => _facets = facets);
     } catch (_) {
-      if (mounted) setState(() => _featuredLoaded = true); // l'errore lo mostra già il catalogo
+      // senza filtri si vede comunque il catalogo; l'errore lo mostra già lui
     }
   }
 
@@ -143,8 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadMore();
   }
 
-  void _playFeatured(StorySummary s) => openStory(context, s, autoplay: true, heroTag: 'featured-${s.id}');
-
   void _openAbout() {
     Navigator.of(context).push(MaterialPageRoute(
       fullscreenDialog: true,
@@ -187,10 +176,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 if (!_filtering) ...[
-                  SliverPadding(
-                    padding: pad,
-                    sliver: SliverToBoxAdapter(child: _featuredSection()),
-                  ),
                   ListenableBuilder(
                     listenable: progress,
                     builder: (context, _) {
@@ -229,22 +214,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _featuredSection() {
-    if (_featuredLoaded && _featured == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SectionTitle('In evidenza'),
-        AnimatedSwitcher(
-          duration: Motion.medium,
-          child: _featured == null
-              ? const Shimmer(child: FeaturedSkeleton())
-              : FeaturedCard(key: ValueKey(_featured!.id), story: _featured!, onPlay: () => _playFeatured(_featured!)),
-        ),
-      ],
     );
   }
 
