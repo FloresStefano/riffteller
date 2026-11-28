@@ -73,12 +73,7 @@ class LogoImage extends StatelessWidget {
       );
 }
 
-BoxDecoration _barDecoration(double opacity, bool border) => BoxDecoration(
-      color: AppColors.bg.withValues(alpha: opacity),
-      border: Border(
-        bottom: BorderSide(color: border ? AppColors.outline.withValues(alpha: opacity) : Colors.transparent),
-      ),
-    );
+BoxDecoration _barDecoration(double opacity) => BoxDecoration(color: AppColors.bg.withValues(alpha: opacity));
 
 /// Barra in alto con la scritta, fissa durante lo scorrimento (Artisti, Linea del tempo).
 class BrandBarDelegate extends SliverPersistentHeaderDelegate {
@@ -91,7 +86,7 @@ class BrandBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Container(
-        decoration: _barDecoration(1, overlapsContent || shrinkOffset > 0),
+        decoration: _barDecoration(1),
         alignment: Alignment.center,
         child: const Wordmark(),
       );
@@ -148,7 +143,7 @@ class LogoHeaderDelegate extends SliverPersistentHeaderDelegate {
             height: brandBarHeight,
             child: IgnorePointer(
               child: Container(
-                decoration: _barDecoration(t, t >= 1),
+                decoration: _barDecoration(t),
                 alignment: Alignment.center,
                 child: Opacity(opacity: t, child: const Wordmark()),
               ),

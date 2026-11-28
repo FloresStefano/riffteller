@@ -434,7 +434,6 @@ class _SearchHeader extends SliverPersistentHeaderDelegate {
       duration: Motion.fast,
       decoration: BoxDecoration(
         color: overlapsContent || shrinkOffset > 0 ? AppColors.bg.withValues(alpha: 0.96) : AppColors.bg,
-        border: Border(bottom: BorderSide(color: overlapsContent ? AppColors.outline : Colors.transparent)),
       ),
       padding: padding.copyWith(top: Space.xs, bottom: Space.xs),
       alignment: Alignment.center,
