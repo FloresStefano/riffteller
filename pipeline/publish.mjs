@@ -138,6 +138,7 @@ async function main() {
       link_spotify: story.links?.spotify,
       hls_prefix: prefix,
       segment_count: hls.segments.length,
+      sources_json: JSON.stringify(story.sources),
     },
     { ...wrapped, hlsIv: `0x${hls.iv.toString('hex')}` },
   );

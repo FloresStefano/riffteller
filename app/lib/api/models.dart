@@ -122,18 +122,36 @@ class SongLinks {
       );
 }
 
+/// Una fonte usata per scrivere il racconto (mostrata sotto il testo, non letta).
+class SourceLink {
+  const SourceLink(this.title, this.url);
+  final String title;
+  final String url;
+
+  String get host => Uri.tryParse(url)?.host.replaceFirst('www.', '') ?? '';
+
+  static SourceLink? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final title = j['title'], url = j['url'];
+    if (title is! String || url is! String || !url.startsWith('https://')) return null;
+    return SourceLink(title, url);
+  }
+}
+
 class StoryDetail {
-  StoryDetail({required this.summary, required this.text, required this.timing, required this.links});
+  StoryDetail({required this.summary, required this.text, required this.timing, required this.links, this.sources = const []});
   final StorySummary summary;
   final String text;
   final Timing timing;
   final SongLinks links;
+  final List<SourceLink> sources;
 
   factory StoryDetail.fromJson(Map<String, dynamic> j) => StoryDetail(
         summary: StorySummary.fromJson(j),
         text: j['text'] as String,
         timing: Timing.fromJson(j['timing'] as Map<String, dynamic>),
         links: SongLinks.fromJson(j['links'] as Map<String, dynamic>?),
+        sources: [for (final s in (j['sources'] as List? ?? const [])) ?SourceLink.fromJson(s)],
       );
 }
 

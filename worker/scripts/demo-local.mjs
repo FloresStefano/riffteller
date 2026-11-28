@@ -120,9 +120,10 @@ async function main() {
 
   let seed = '';
   for (const r of rows) {
-    seed += `INSERT INTO stories (id, type, date, title, artist, artist_id, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count) VALUES (${[
+    seed += `INSERT INTO stories (id, type, date, title, artist, artist_id, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count, sources_json) VALUES (${[
       r.id, r.type, r.date, r.title, r.artist, slug(r.artist), r.year, DEMO_TEXT, JSON.stringify(timing), timing.durationMs,
       JSON.stringify(r.tags), r.links?.[0], r.links?.[1], r.links?.[2], prefix, hls.segments.length,
+      JSON.stringify([{ title: 'Wikipedia – Riff Teller (demo)', url: 'https://it.wikipedia.org/wiki/Rock' }, { title: 'Official Charts (demo)', url: 'https://www.officialcharts.com/' }]),
     ].map(sql).join(', ')});\n`;
     seed += `INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[r.id, w.keyEnc, w.keyIv, `0x${hls.iv.toString('hex')}`].map(sql).join(', ')});\n`;
   }

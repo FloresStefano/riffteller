@@ -45,6 +45,13 @@ export async function storyExists(cfg, id) {
   return rows.length > 0;
 }
 
+/** Aggiorna solo le fonti di un racconto già pubblicato. */
+export async function updateSources(cfg, id, sources) {
+  const id2 = await query(cfg, 'SELECT id FROM stories WHERE id = ?', [id]);
+  if (!id2.length) throw new Error(`Racconto ${id} non trovato in D1`);
+  await query(cfg, 'UPDATE stories SET sources_json = ? WHERE id = ?', [JSON.stringify(sources), id]);
+}
+
 export async function deleteStory(cfg, id) {
   await query(cfg, 'DELETE FROM stories WHERE id = ?', [id]);
 }
@@ -55,13 +62,13 @@ export async function insertStory(cfg, story, keyRow) {
     cfg,
     `INSERT INTO stories (id, type, date, title, artist, artist_id, year, text, timing_json,
                           duration_ms, tags, link_apple, link_youtube, link_spotify,
-                          hls_prefix, segment_count)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                          hls_prefix, segment_count, sources_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       story.id, story.type, story.date, story.title, story.artist ?? null, story.artist_id ?? null,
       story.year ?? null, story.text, story.timing_json, story.duration_ms, story.tags,
       story.link_apple ?? null, story.link_youtube ?? null, story.link_spotify ?? null,
-      story.hls_prefix, story.segment_count,
+      story.hls_prefix, story.segment_count, story.sources_json ?? null,
     ],
   );
   try {

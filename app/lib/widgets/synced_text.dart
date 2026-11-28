@@ -21,6 +21,7 @@ class SyncedText extends StatefulWidget {
     required this.onSeek,
     this.active = true,
     this.padding = EdgeInsets.zero,
+    this.footer,
   });
 
   final String text;
@@ -29,6 +30,9 @@ class SyncedText extends StatefulWidget {
   final ValueChanged<Duration> onSeek;
   final bool active;
   final EdgeInsets padding;
+
+  /// Contenuto sotto il testo narrato (es. le fonti), non sincronizzato con la voce.
+  final Widget? footer;
 
   @override
   State<SyncedText> createState() => _SyncedTextState();
@@ -136,6 +140,7 @@ class _SyncedTextState extends State<SyncedText> {
                           if (i > 0 && _paragraphBreak(sentences[i - 1], sentences[i])) const SizedBox(height: Space.l),
                           _sentenceWidget(i, sentences[i], base),
                         ],
+                        ?widget.footer,
                       ],
                     ),
                   ),

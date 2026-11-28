@@ -93,10 +93,22 @@ export async function getFacets(db) {
   };
 }
 
+/** Solo link https con titolo: il resto viene scartato. */
+function parseSources(json) {
+  try {
+    const list = JSON.parse(json || '[]');
+    return Array.isArray(list)
+      ? list.filter((s) => typeof s?.title === 'string' && /^https:\/\//.test(s?.url ?? '')).map((s) => ({ title: s.title, url: s.url }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getStory(db, id) {
   const row = await db
     .prepare(
-      `SELECT ${SUMMARY_COLS}, s.text, s.timing_json, s.link_apple, s.link_youtube, s.link_spotify
+      `SELECT ${SUMMARY_COLS}, s.text, s.timing_json, s.link_apple, s.link_youtube, s.link_spotify, s.sources_json
          FROM stories s WHERE s.id = ? AND ${PUBLISHED}`,
     )
     .bind(id)
@@ -107,6 +119,7 @@ export async function getStory(db, id) {
     text: row.text,
     timing: JSON.parse(row.timing_json),
     links: { apple: row.link_apple, youtube: row.link_youtube, spotify: row.link_spotify },
+    sources: parseSources(row.sources_json),
   };
 }
 

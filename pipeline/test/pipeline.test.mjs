@@ -62,13 +62,17 @@ test('keywrap: la chiave cifrata con la KEK torna identica', () => {
 });
 
 test('story: id, date e validazione', () => {
-  const fs = prepareStory({ title: 'Bohemian Rhapsody', artist: 'Queen', year: 1975, text: 'Ciao.', date: '2026-11-27', tags: ['Rock', ' anni 70 '] });
+  const src = [{ title: 'Wikipedia', url: 'https://it.wikipedia.org/wiki/Bohemian_Rhapsody' }];
+  const fs = prepareStory({ title: 'Bohemian Rhapsody', artist: 'Queen', year: 1975, text: 'Ciao.', date: '2026-11-27', tags: ['Rock', ' anni 70 '], sources: src });
   assert.equal(fs.id, 'fs-bohemian-rhapsody-queen');
   assert.equal(fs.type, 'famous_song');
   assert.deepEqual(fs.tags, ['rock', 'anni 70']);
   assert.throws(() => prepareStory({ type: 'accadde_oggi', title: 'x', artist: 'y', year: 1970, text: 'z', tags: ['rock'] }), /famous_song/);
   assert.throws(() => prepareStory({ title: 'x', artist: 'y', text: 'z', tags: ['rock'] }), /year/);
-  assert.throws(() => prepareStory({ title: 'x', artist: 'y', year: 1970, text: 'z' }), /genere/);
+  assert.throws(() => prepareStory({ title: 'x', artist: 'y', year: 1970, text: 'z', sources: src }), /genere/);
+  assert.throws(() => prepareStory({ title: 'x', artist: 'y', year: 1970, text: 'z', tags: ['rock'] }), /sources/);
+  assert.throws(() => prepareStory({ title: 'x', artist: 'y', year: 1970, text: 'z', tags: ['rock'], sources: [{ title: 't', url: 'http://x' }] }), /https/);
+  assert.deepEqual(fs.sources, src);
   assert.equal(slug('Sgt. Pepper’s Lonely Hearts Club Band'), 'sgt-pepper-s-lonely-hearts-club-band');
 });
 

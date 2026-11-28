@@ -40,7 +40,9 @@ Vincoli tecnici che valgono sempre:
    caratteri ElevenLabs, e la carta d'identità se nuova. Non procedere senza
    una conferma esplicita.
 7. Dopo la conferma scrivi `output/<id>/story.json` (formato in
-   `pipeline/lib/story.mjs`) e lancia:
+   `pipeline/lib/story.mjs`), **con le fonti usate** in `sources`
+   (`[{ "title": "…", "url": "https://…" }]`): l'app le mostra sotto il testo
+   con il titolo «Le fonti utilizzate», la voce non le legge. Poi lancia:
 
    ```bash
    node pipeline/publish.mjs output/<id>/story.json
@@ -56,6 +58,12 @@ Vincoli tecnici che valgono sempre:
    ```
 
    (non consuma crediti; gli eventi dell'artista vengono sostituiti in blocco).
+
+   Per cambiare solo le fonti di un racconto già pubblicato (nessun credito):
+
+   ```bash
+   node pipeline/sources.mjs output/<id>/story.json
+   ```
 
 Id dei racconti: `fs-<titolo>-<artista>`. Id degli artisti: lo slug del nome
 (es. `deep-purple`); ogni racconto è collegato al suo artista da `artist_id`.

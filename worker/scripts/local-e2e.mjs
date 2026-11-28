@@ -72,7 +72,7 @@ VALUES (${[ID, 'famous_song', today, 'Prova locale', 'Riff Teller', 1975, text, 
 INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[ID, w.keyEnc, w.keyIv, `0x${hls.iv.toString('hex')}`].map(sqlStr).join(', ')});
 INSERT INTO stories (id, type, date, title, artist, year, text, timing_json, duration_ms, tags, hls_prefix, segment_count)
 VALUES (${['fs-seconda-prova', 'famous_song', today, 'Seconda prova', 'Altra Band', 1984, 'Testo.', '{}', 1000, '["pop"]', 'stories/none', 0].map(sqlStr).join(', ')});
-UPDATE stories SET artist_id = 'riff-teller' WHERE id = ${sqlStr(ID)};
+UPDATE stories SET artist_id = 'riff-teller', sources_json = '[{"title":"Fonte","url":"https://example.org/a"},{"title":"Scartata","url":"javascript:alert(1)"}]' WHERE id = ${sqlStr(ID)};
 INSERT INTO artists (id, name, kind, origin, formed_year, genres, members) VALUES ('riff-teller', 'Riff Teller', 'band', 'Italia', 1970, '["rock"]', '[{"name":"Voce","role":"voce","from":1970}]');
 INSERT INTO artist_events (artist_id, year, month, kind, title) VALUES ('riff-teller', 1974, 6, 'album', 'Primo album');
 `;
@@ -134,6 +134,7 @@ INSERT INTO artist_events (artist_id, year, month, kind, title) VALUES ('riff-te
 
     const story = await (await fetch(`${BASE}/stories/${ID}`, { headers: H })).json();
     check('/stories/:id', story.text === text && story.timing?.words?.length > 0 && story.links?.apple);
+    check('/stories/:id fonti (solo https)', story.sources?.length === 1 && story.sources[0].url === 'https://example.org/a');
     check('dettaglio senza chiave AES', !JSON.stringify(story).includes(w.keyEnc));
 
     const cors = await fetch(`${BASE}/stories`, { headers: { ...H, origin: 'https://evil.example' } });

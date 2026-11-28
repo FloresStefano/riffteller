@@ -174,6 +174,7 @@ class _StoryBody extends StatelessWidget {
           position: pb.positionNotifier,
           active: current,
           padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+          footer: detail.sources.isEmpty ? null : _Sources(detail.sources),
           onSeek: (to) async {
             if (!current) await pb.open(detail, autoplay: false);
             await pb.seek(to);
@@ -485,6 +486,59 @@ class _OriginalLinks extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// "Le fonti utilizzate": in fondo al testo, separate dal racconto, solo per approfondire.
+class _Sources extends StatelessWidget {
+  const _Sources(this.sources);
+  final List<SourceLink> sources;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.xxl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Divider(color: AppColors.outline, height: 1),
+          const SizedBox(height: Space.l),
+          Semantics(header: true, child: Text('Le fonti utilizzate', style: AppText.title(context))),
+          const SizedBox(height: Space.xxs),
+          Text('Per approfondire la storia di questa canzone.', style: t.bodySmall?.copyWith(color: AppColors.textMuted)),
+          const SizedBox(height: Space.s),
+          for (final s in sources)
+            InkWell(
+              borderRadius: BorderRadius.circular(Radii.chip),
+              onTap: () => launchUrl(Uri.parse(s.url), mode: LaunchMode.externalApplication),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.xs, horizontal: Space.xxs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(Icons.link_rounded, size: 18, color: AppColors.gold),
+                    ),
+                    const SizedBox(width: Space.s),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s.title, style: t.bodyMedium?.copyWith(color: AppColors.text)),
+                          if (s.host.isNotEmpty) Text(s.host, style: t.bodySmall?.copyWith(color: AppColors.textMuted)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.open_in_new_rounded, size: 16, color: AppColors.textMuted),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

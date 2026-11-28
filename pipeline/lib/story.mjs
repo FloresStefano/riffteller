@@ -9,7 +9,9 @@
 //   "date": "2026-11-27",     // facoltativo: data di pubblicazione (default oggi, Europe/Rome)
 //   "text": "…",              // testo da leggere, paragrafi separati da una riga vuota
 //   "tags": ["rock", "anni 70"],   // il PRIMO tag è il genere principale (filtro nell'app)
-//   "links": { "apple": "…", "youtube": "…", "spotify": "…" }   // facoltativo: se manca vengono cercati
+//   "links": { "apple": "…", "youtube": "…", "spotify": "…" },  // facoltativo: se manca vengono cercati
+//   "sources": [ { "title": "Wikipedia – Thunderstruck", "url": "https://…" } ]
+//                             // fonti usate: mostrate sotto il testo, non lette dalla voce
 // }
 
 export function slug(s) {
@@ -27,6 +29,19 @@ export function todayRome() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
 }
 
+/** Fonti del racconto: titolo leggibile e link https. Obbligatorie, almeno una. */
+export function prepareSources(raw, errors = []) {
+  const list = Array.isArray(raw) ? raw : [];
+  if (!list.length) errors.push('sources vuoto: indica le fonti usate ({ title, url })');
+  return list.map((x, i) => {
+    const title = String(x?.title ?? '').trim();
+    const url = String(x?.url ?? '').trim();
+    if (!title) errors.push(`fonte ${i + 1}: title mancante`);
+    if (!/^https:\/\/\S+$/.test(url)) errors.push(`fonte ${i + 1}: url deve iniziare con https://`);
+    return { title, url };
+  });
+}
+
 export function prepareStory(raw) {
   const errors = [];
   const s = { ...raw, type: raw.type ?? 'famous_song' };
@@ -40,6 +55,7 @@ export function prepareStory(raw) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date)) errors.push('date deve essere YYYY-MM-DD');
   s.tags = Array.isArray(s.tags) ? s.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean) : [];
   if (!s.tags.length) errors.push('tags vuoto: il primo tag è il genere principale');
+  s.sources = prepareSources(s.sources, errors);
   s.id = `fs-${slug(s.title)}-${slug(s.artist)}`;
   s.artist_id = slug(s.artist);
   s.wordCount = s.text.split(/\s+/).filter(Boolean).length;
