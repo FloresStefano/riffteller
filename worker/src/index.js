@@ -1,7 +1,8 @@
 // Riff Teller – API Worker
 //
-//   GET /stories?q=&page=&decade=&genre=&sort=   catalogo Famous Song
-//        decade = 1970, genre = primo tag, sort = recent | year | title
+//   GET /stories?q=&page=&decade=&genre=&sort=&format=   catalogo Famous Song
+//        decade = 1970, genre = primo tag, sort = recent | year | title,
+//        format = racconto | intervista (senza: tutti)
 //   GET /facets                         decenni e generi disponibili (per i filtri)
 //   GET /artists                        artisti con almeno un racconto
 //   GET /artists/:id                    carta d'identità, eventi, racconti
@@ -17,7 +18,7 @@
 // emette gli URL firmati, che scadono dopo SIGNED_URL_TTL secondi. L'URL della
 // chiave è anche legato all'IP del client.
 import { rewritePlaylist } from './lib/playlist.js';
-import { getArtist, getFacets, getKeyRow, getMedia, getStory, getTimeline, listArtists, listStories } from './lib/queries.js';
+import { FORMATS, getArtist, getFacets, getKeyRow, getMedia, getStory, getTimeline, listArtists, listStories } from './lib/queries.js';
 import { allowedOrigin, appTokenOk, corsHeaders, safeEqual, sign, unwrapKey, verifySigned } from './lib/security.js';
 
 const ID = /^[a-z0-9-]{3,100}$/;
@@ -138,7 +139,9 @@ export default {
         const genre = (p.get('genre') || '').trim().slice(0, 40) || undefined;
         const sort = p.get('sort') || 'recent';
         if (!SORTS.has(sort)) return error(400, 'sort deve essere recent, year o title', cors);
-        return respond(await listStories(env.DB, { q, page, decade, genre, sort }), 200, cors);
+        const format = p.get('format') || undefined;
+        if (format && !FORMATS.has(format)) return error(400, 'format deve essere racconto o intervista', cors);
+        return respond(await listStories(env.DB, { q, page, decade, genre, sort, format }), 200, cors);
       }
 
       if (route === 'stories' && parts.length === 2) {

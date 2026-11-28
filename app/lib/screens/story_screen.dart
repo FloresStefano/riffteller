@@ -175,6 +175,7 @@ class _StoryBody extends StatelessWidget {
           active: current,
           padding: const EdgeInsets.symmetric(horizontal: Space.xl),
           footer: detail.sources.isEmpty ? null : _Sources(detail.sources),
+          labels: _speakerLabels(detail),
           onSeek: (to) async {
             if (!current) await pb.open(detail, autoplay: false);
             await pb.seek(to);
@@ -287,6 +288,7 @@ class _PlayerPanel extends StatelessWidget {
                     ),
             ),
             if (s.genre != null) ...[const SizedBox(width: Space.xs), Tag(s.genre!)],
+            if (s.isInterview) ...[const SizedBox(width: Space.xs), const Tag('Intervista', color: AppColors.goldSoft)],
           ],
         ),
         const SizedBox(height: Space.m),
@@ -541,4 +543,45 @@ class _Sources extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Colori di chi parla nelle interviste, nell'ordine del cast.
+const _speakerColors = [AppColors.amber, AppColors.compareB, AppColors.goldSoft, AppColors.chrome, AppColors.ampRed, AppColors.gold];
+
+/// Nelle interviste, il nome di chi parla sopra la prima frase di ogni battuta.
+Map<int, Widget> _speakerLabels(StoryDetail d) {
+  final script = d.script;
+  if (script == null) return const {};
+  final byStart = {for (var i = 0; i < d.timing.sentences.length; i++) d.timing.sentences[i].c0: i};
+  final out = <int, Widget>{};
+  for (final line in script.lines) {
+    // la prima frase che comincia dentro la battuta
+    var i = byStart[line.c0];
+    i ??= d.timing.sentences.indexWhere((s) => s.c0 >= line.c0 && s.c0 < line.c1);
+    if (i < 0) continue;
+    final idx = script.indexOf(line.who);
+    out[i] = _SpeakerLabel(
+      name: script.member(line.who)?.name ?? line.who,
+      color: _speakerColors[(idx < 0 ? 0 : idx) % _speakerColors.length],
+    );
+  }
+  return out;
+}
+
+class _SpeakerLabel extends StatelessWidget {
+  const _SpeakerLabel({required this.name, required this.color});
+  final String name;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: Space.xxs),
+        child: Row(
+          children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            const SizedBox(width: Space.xs),
+            Text(name.toUpperCase(), style: AppText.overline(context, color: color).copyWith(letterSpacing: 1.4)),
+          ],
+        ),
+      );
 }

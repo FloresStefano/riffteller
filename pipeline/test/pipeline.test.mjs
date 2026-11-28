@@ -135,3 +135,25 @@ test('artist: validazione della carta d’identità', async () => {
   assert.throws(() => prepareArtist({ name: 'X', events: [{ kind: 'album', title: 't' }] }), /anno/);
   assert.throws(() => prepareArtist({ name: '' }), /name/);
 });
+
+test('intervista: testo senza indicazioni, posizioni delle battute, id iv-', async () => {
+  const { stripTagTimes, chunkLines } = await import('../lib/dialogue.mjs');
+  const src = [{ title: 'Fonte', url: 'https://example.org' }];
+  const s = prepareStory({
+    format: 'intervista', title: 'Zombie', artist: 'The Cranberries', year: 1994, tags: ['rock'], sources: src,
+    cast: [{ id: 'A', name: 'Anna', voice: 'v1' }, { id: 'B', name: 'Dave', voice: 'v2' }],
+    lines: [{ who: 'A', text: '[warmly] Ciao  Dave.' }, { who: 'B', text: '[laughs] Ciao a te! [sighs]' }],
+  });
+  assert.equal(s.id, 'iv-zombie-the-cranberries');
+  assert.equal(s.text, 'Ciao Dave.\n\nCiao a te!');
+  assert.deepEqual(s.script.lines.map((l) => s.text.slice(l.c0, l.c1)), ['Ciao Dave.', 'Ciao a te!']);
+  assert.deepEqual(s.dialogue.map((l) => l.voice), ['v1', 'v2']);
+  assert.throws(() => prepareStory({ format: 'intervista', title: 'x', artist: 'y', year: 1990, tags: ['rock'], sources: src, cast: [{ id: 'A', name: 'A', voice: 'v' }], lines: [{ who: 'Z', text: 'ciao' }] }), /non è nel cast/);
+
+  const raw = '[laughs] Ciao!';
+  const t = [...raw].map((_, i) => i / 10);
+  const clean = stripTagTimes(raw, t, t);
+  assert.equal(clean.characters.join(''), 'Ciao!');
+  assert.equal(clean.starts[0], 0.9);
+  assert.equal(chunkLines([{ text: 'a'.repeat(1500) }, { text: 'b'.repeat(1500) }, { text: 'c' }]).length, 2);
+});

@@ -65,7 +65,21 @@ Vincoli tecnici che valgono sempre:
    node pipeline/sources.mjs output/<id>/story.json
    ```
 
-Id dei racconti: `fs-<titolo>-<artista>`. Id degli artisti: lo slug del nome
+### «carica intervista \<titolo> - \<artista> su Riff Teller»
+
+Come il comando precedente, con queste differenze:
+
+- leggi `prompts/interview.md` (cifrato come l'altro): intervista teatrale a
+  più voci, **circa 4 minuti** (520-600 parole) per contenere i crediti;
+- nell'anteprima mostra cast (con la voce ElevenLabs di ognuno), copione,
+  fatti con fonte e «fatto»/«diceria», e il costo stimato (dialogo eleven_v3:
+  circa 0,45 crediti per carattere, quindi circa 1.500-1.700 per intervista);
+- `story.json` ha `"format": "intervista"`, `cast` (con `voice`) e `lines`
+  (formato in `pipeline/lib/story.mjs`); le indicazioni tra parentesi quadre
+  vanno in inglese. Il testo mostrato nell'app viene ricavato dalle battute;
+- si pubblica con lo stesso `node pipeline/publish.mjs output/<id>/story.json`.
+
+Id dei racconti: `fs-<titolo>-<artista>`; delle interviste `iv-<titolo>-<artista>`. Id degli artisti: lo slug del nome
 (es. `deep-purple`); ogni racconto è collegato al suo artista da `artist_id`.
 
 ## Pipeline (`pipeline/`)
@@ -105,10 +119,18 @@ Test: `cd pipeline && npm test` (non usa servizi esterni). Testi e audio
 intermedi vanno in `output/` (ignorata da git). Lo schema D1 è in
 `worker/migrations/`.
 
+Le interviste passano dallo stesso `publish.mjs`: al posto del punto 3 c'è il
+dialogo a più voci (`lib/dialogue.mjs`, ElevenLabs text-to-dialogue
+*with-timestamps*, modello eleven_v3), che non usa `ELEVENLABS_VOICE_ID` né
+`ELEVENLABS_MODEL_ID` ma le voci del cast. Il resto (sigla, HLS, D1) è uguale.
+
 ## App (`app/`)
 
+Due formati, distinti da `stories.format`: **racconto** (una voce) e
+**intervista** (più voci, con il nome di chi parla sopra ogni battuta).
+
 Tre sezioni con menù fisso: **Scopri** (testata con il logo, ricerca, filtri,
-catalogo), **Artisti** (elenco → pagina artista con carta d'identità,
+fila delle interviste, catalogo dei racconti), **Artisti** (elenco → pagina artista con carta d'identità,
 formazione, canzoni raccontate, tappe) e **Linea del tempo** (decenni →
 anni; con 1-2 artisti scelti compaiono anche i loro eventi, e con 2 il
 confronto affiancato).

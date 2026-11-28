@@ -40,6 +40,29 @@ class Tag extends StatelessWidget {
   );
 }
 
+/// Segno "Intervista" sulle copertine.
+class InterviewBadge extends StatelessWidget {
+  const InterviewBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.scrim,
+          borderRadius: BorderRadius.circular(Radii.pill),
+          border: Border.all(color: AppColors.goldSoft.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.forum_rounded, size: 12, color: AppColors.goldSoft),
+            const SizedBox(width: 4),
+            Text('INTERVISTA', style: AppText.overline(context, color: AppColors.goldSoft).copyWith(fontSize: 9, letterSpacing: 1.1)),
+          ],
+        ),
+      );
+}
+
 /// Card della griglia: copertina, titolo, artista · anno, durata o avanzamento.
 class StoryCard extends StatelessWidget {
   const StoryCard({super.key, required this.story, this.progress});
@@ -68,10 +91,16 @@ class StoryCard extends StatelessWidget {
                       borderRadius: Radii.cardBr,
                       boxShadow: Shadows.card,
                     ),
-                    child: VinylCover(
-                      seed: story.paletteSeed,
-                      size: c.maxWidth,
-                      radius: Radii.card,
+                    child: Stack(
+                      children: [
+                        VinylCover(
+                          seed: story.paletteSeed,
+                          size: c.maxWidth,
+                          radius: Radii.card,
+                        ),
+                        if (story.isInterview)
+                          const Positioned(left: Space.xs, top: Space.xs, child: InterviewBadge()),
+                      ],
                     ),
                   ),
                 ),
@@ -258,11 +287,21 @@ class StoryRow extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              story.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleSmall,
+                            Row(
+                              children: [
+                                if (story.isInterview) ...[
+                                  const Icon(Icons.forum_rounded, size: 14, color: AppColors.goldSoft),
+                                  const SizedBox(width: Space.xxs),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    story.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.titleSmall,
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 2),
                             Text(

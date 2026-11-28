@@ -3,7 +3,8 @@
 
 export const PAGE_SIZE = 20;
 
-const SUMMARY_COLS = `s.id, s.type, s.date, s.title, s.artist, s.artist_id, s.year, s.duration_ms, s.tags`;
+const SUMMARY_COLS = `s.id, s.type, s.format, s.date, s.title, s.artist, s.artist_id, s.year, s.duration_ms, s.tags`;
+export const FORMATS = new Set(['racconto', 'intervista']);
 const PUBLISHED = `s.status = 'published' AND s.type = 'famous_song'`;
 const GENRE = `lower(json_extract(s.tags, '$[0]'))`;
 
@@ -28,6 +29,7 @@ export function summary(row) {
   return {
     id: row.id,
     type: row.type,
+    format: row.format ?? 'racconto',
     date: row.date,
     title: row.title,
     artist: row.artist,
@@ -39,9 +41,13 @@ export function summary(row) {
   };
 }
 
-export async function listStories(db, { q, page = 1, decade, genre, sort = 'recent' }) {
+export async function listStories(db, { q, page = 1, decade, genre, sort = 'recent', format }) {
   const where = [PUBLISHED];
   const params = [];
+  if (FORMATS.has(format)) {
+    where.push('s.format = ?');
+    params.push(format);
+  }
   let from = 'stories s';
   if (Number.isInteger(decade)) {
     where.push('s.year >= ? AND s.year < ?');
@@ -105,10 +111,27 @@ function parseSources(json) {
   }
 }
 
+/** Copione di un'intervista: chi parla e dove inizia/finisce ogni battuta nel testo. */
+function parseScript(json) {
+  if (!json) return null;
+  try {
+    const s = JSON.parse(json);
+    const cast = (Array.isArray(s?.cast) ? s.cast : [])
+      .filter((c) => typeof c?.id === 'string' && typeof c?.name === 'string')
+      .map((c) => ({ id: c.id, name: c.name, role: typeof c.role === 'string' ? c.role : null }));
+    const lines = (Array.isArray(s?.lines) ? s.lines : [])
+      .filter((l) => typeof l?.who === 'string' && Number.isInteger(l?.c0) && Number.isInteger(l?.c1))
+      .map((l) => ({ who: l.who, c0: l.c0, c1: l.c1 }));
+    return { cast, lines };
+  } catch {
+    return null;
+  }
+}
+
 export async function getStory(db, id) {
   const row = await db
     .prepare(
-      `SELECT ${SUMMARY_COLS}, s.text, s.timing_json, s.link_apple, s.link_youtube, s.link_spotify, s.sources_json
+      `SELECT ${SUMMARY_COLS}, s.text, s.timing_json, s.link_apple, s.link_youtube, s.link_spotify, s.sources_json, s.script_json
          FROM stories s WHERE s.id = ? AND ${PUBLISHED}`,
     )
     .bind(id)
@@ -120,6 +143,7 @@ export async function getStory(db, id) {
     timing: JSON.parse(row.timing_json),
     links: { apple: row.link_apple, youtube: row.link_youtube, spotify: row.link_spotify },
     sources: parseSources(row.sources_json),
+    script: parseScript(row.script_json),
   };
 }
 

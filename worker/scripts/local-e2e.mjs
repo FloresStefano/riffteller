@@ -73,6 +73,7 @@ INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[ID, w.keyE
 INSERT INTO stories (id, type, date, title, artist, year, text, timing_json, duration_ms, tags, hls_prefix, segment_count)
 VALUES (${['fs-seconda-prova', 'famous_song', today, 'Seconda prova', 'Altra Band', 1984, 'Testo.', '{}', 1000, '["pop"]', 'stories/none', 0].map(sqlStr).join(', ')});
 UPDATE stories SET artist_id = 'riff-teller', sources_json = '[{"title":"Fonte","url":"https://example.org/a"},{"title":"Scartata","url":"javascript:alert(1)"}]' WHERE id = ${sqlStr(ID)};
+UPDATE stories SET format = 'intervista', script_json = '{"cast":[{"id":"A","name":"Anna"}],"lines":[{"who":"A","c0":0,"c1":6}]}' WHERE id = 'fs-seconda-prova';
 INSERT INTO artists (id, name, kind, origin, formed_year, genres, members) VALUES ('riff-teller', 'Riff Teller', 'band', 'Italia', 1970, '["rock"]', '[{"name":"Voce","role":"voce","from":1970}]');
 INSERT INTO artist_events (artist_id, year, month, kind, title) VALUES ('riff-teller', 1974, 6, 'album', 'Primo album');
 `;
@@ -135,6 +136,14 @@ INSERT INTO artist_events (artist_id, year, month, kind, title) VALUES ('riff-te
     const story = await (await fetch(`${BASE}/stories/${ID}`, { headers: H })).json();
     check('/stories/:id', story.text === text && story.timing?.words?.length > 0 && story.links?.apple);
     check('/stories/:id fonti (solo https)', story.sources?.length === 1 && story.sources[0].url === 'https://example.org/a');
+    check('/stories/:id racconto senza copione', story.format === 'racconto' && story.script === null);
+    const iv = await (await fetch(`${BASE}/stories?format=intervista`, { headers: H })).json();
+    check('/stories?format=intervista', iv.items?.length === 1 && iv.items[0].id === 'fs-seconda-prova' && iv.items[0].format === 'intervista');
+    const rc = await (await fetch(`${BASE}/stories?format=racconto`, { headers: H })).json();
+    check('/stories?format=racconto', rc.items?.length === 1 && rc.items[0].id === ID);
+    check('format non valido → 400', (await fetch(`${BASE}/stories?format=podcast`, { headers: H })).status === 400);
+    const ivd = await (await fetch(`${BASE}/stories/fs-seconda-prova`, { headers: H })).json();
+    check('/stories/:id copione', ivd.script?.cast?.[0]?.name === 'Anna' && ivd.script?.lines?.[0]?.c1 === 6);
     check('dettaglio senza chiave AES', !JSON.stringify(story).includes(w.keyEnc));
 
     const cors = await fetch(`${BASE}/stories`, { headers: { ...H, origin: 'https://evil.example' } });

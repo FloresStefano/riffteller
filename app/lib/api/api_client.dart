@@ -54,8 +54,9 @@ class ApiClient {
     return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
   }
 
-  Future<StoryPage> stories({String? q, int page = 1, int? decade, String? genre, StorySort sort = StorySort.recent}) async {
+  Future<StoryPage> stories({String? q, int page = 1, int? decade, String? genre, StorySort sort = StorySort.recent, StoryFormat? format}) async {
     final query = <String, String>{
+      if (format != null) 'format': format.wire,
       'page': '$page',
       'sort': sort.wire,
       if (q != null && q.trim().isNotEmpty) 'q': q.trim(),

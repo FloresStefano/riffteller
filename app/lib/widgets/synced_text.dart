@@ -22,6 +22,7 @@ class SyncedText extends StatefulWidget {
     this.active = true,
     this.padding = EdgeInsets.zero,
     this.footer,
+    this.labels = const {},
   });
 
   final String text;
@@ -33,6 +34,9 @@ class SyncedText extends StatefulWidget {
 
   /// Contenuto sotto il testo narrato (es. le fonti), non sincronizzato con la voce.
   final Widget? footer;
+
+  /// Etichette sopra alcune frasi (indice della frase → widget), es. chi parla nelle interviste.
+  final Map<int, Widget> labels;
 
   @override
   State<SyncedText> createState() => _SyncedTextState();
@@ -138,6 +142,7 @@ class _SyncedTextState extends State<SyncedText> {
                       children: [
                         for (var i = 0; i < sentences.length; i++) ...[
                           if (i > 0 && _paragraphBreak(sentences[i - 1], sentences[i])) const SizedBox(height: Space.l),
+                          ?widget.labels[i],
                           _sentenceWidget(i, sentences[i], base),
                         ],
                         ?widget.footer,

@@ -26,6 +26,7 @@ import { uploadHls } from './lib/kv.mjs';
 import { buildEpisode, loadSiglaConfig, offsetTiming } from './lib/sigla.mjs';
 import { prepareStory } from './lib/story.mjs';
 import { buildTiming } from './lib/timing.mjs';
+import { DIALOGUE_MODEL, dialogueToSpeech } from './lib/dialogue.mjs';
 import { textToSpeech } from './lib/tts.mjs';
 
 const args = process.argv.slice(2);
@@ -43,7 +44,7 @@ async function main() {
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'story.json'), JSON.stringify(story, null, 2));
 
-  console.log(`▶ ${story.id} – «${story.title}»${dryRun ? ' (prova locale)' : ''}`);
+  console.log(`▶ ${story.id} – «${story.title}»${story.format === 'intervista' ? ' (intervista)' : ''}${dryRun ? ' (prova locale)' : ''}`);
   console.log(`  ${story.wordCount} parole, circa ${(story.wordCount / 150).toFixed(1)} minuti di lettura`);
 
   // 1. Controlli su D1 prima di spendere crediti
@@ -64,21 +65,33 @@ async function main() {
   }
 
   // 3. Voce (riusata se il testo non è cambiato)
-  const textHash = createHash('sha256').update(`${cfg.elevenlabs.voiceId}|${cfg.elevenlabs.modelId}|${story.text}`).digest('hex');
+  const interview = story.format === 'intervista';
+  const voiceKey = interview
+    ? `${DIALOGUE_MODEL}|${JSON.stringify(story.dialogue)}`
+    : `${cfg.elevenlabs.voiceId}|${cfg.elevenlabs.modelId}|${story.text}`;
+  const textHash = createHash('sha256').update(voiceKey).digest('hex');
   const alignPath = join(outDir, 'alignment.json');
   const audioPath = join(outDir, 'narration.mp3');
   let alignment;
   const cached = existsSync(alignPath) && existsSync(audioPath) ? JSON.parse(readFileSync(alignPath, 'utf8')) : null;
   // Stesso testo → si riusa l'audio, anche se nel frattempo è cambiata la voce:
   // così ripubblicare (es. per una sigla nuova) non consuma crediti.
-  const sameText = cached && (cached.textHash === textHash || cached.alignment?.characters?.join('') === story.text);
+  // (per le interviste conta anche chi dice cosa: si riusa solo se il copione è identico)
+  const sameText = cached && (cached.textHash === textHash || (!interview && cached.alignment?.characters?.join('') === story.text));
   if (sameText && !regenVoice) {
     const otherVoice = cached.textHash !== textHash;
     console.log(`▶ Voce: riuso l’audio già generato${otherVoice ? ' (fatto con un’altra voce: --rigenera-voce per rifarlo)' : ''}`);
     alignment = cached.alignment;
   } else {
-    console.log('▶ Voce (ElevenLabs)');
-    ({ alignment } = await textToSpeech(cfg.elevenlabs, story.text, outDir));
+    if (interview) {
+      console.log(`▶ Dialogo a più voci (ElevenLabs ${DIALOGUE_MODEL})`);
+      const r = await dialogueToSpeech(cfg.elevenlabs, story.dialogue, outDir);
+      alignment = r.alignment;
+      if (r.cost) console.log(`  crediti usati: ${r.cost}`);
+    } else {
+      console.log('▶ Voce (ElevenLabs)');
+      ({ alignment } = await textToSpeech(cfg.elevenlabs, story.text, outDir));
+    }
     writeFileSync(alignPath, JSON.stringify({ textHash, alignment }));
   }
 
@@ -139,6 +152,8 @@ async function main() {
       hls_prefix: prefix,
       segment_count: hls.segments.length,
       sources_json: JSON.stringify(story.sources),
+      format: story.format,
+      script_json: interview ? JSON.stringify(story.script) : null,
     },
     { ...wrapped, hlsIv: `0x${hls.iv.toString('hex')}` },
   );

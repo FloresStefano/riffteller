@@ -90,6 +90,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
   List<Widget> _body(BuildContext context, ArtistDetail d) {
     final current = d.members.where((m) => m.current).toList();
     final former = d.members.where((m) => !m.current).toList();
+    final tales = d.stories.where((s) => !s.isInterview).toList();
+    final interviews = d.stories.where((s) => s.isInterview).toList();
     final ended = d.endedYear != null;
     return [
       if (d.about != null) ...[
@@ -108,9 +110,16 @@ class _ArtistScreenState extends State<ArtistScreen> {
           for (final m in former) _MemberRow(member: m),
         ],
       ],
-      _Section(d.stories.length == 1 ? 'La canzone raccontata' : 'Le canzoni raccontate'),
-      for (final s in d.stories)
-        Padding(padding: const EdgeInsets.only(bottom: Space.xs), child: StoryRow(story: s, showArtist: false)),
+      if (tales.isNotEmpty) ...[
+        _Section(tales.length == 1 ? 'La canzone raccontata' : 'Le canzoni raccontate'),
+        for (final s in tales)
+          Padding(padding: const EdgeInsets.only(bottom: Space.xs), child: StoryRow(story: s, showArtist: false)),
+      ],
+      if (interviews.isNotEmpty) ...[
+        _Section(interviews.length == 1 ? 'L’intervista' : 'Le interviste'),
+        for (final s in interviews)
+          Padding(padding: const EdgeInsets.only(bottom: Space.xs), child: StoryRow(story: s, showArtist: false)),
+      ],
       if (d.events.isNotEmpty) ...[
         _Section('Tappe principali', trailing: TextButton.icon(
           onPressed: _openTimeline,

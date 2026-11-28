@@ -49,6 +49,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // filtri disponibili
   Facets? _facets;
 
+  // interviste: una fila a parte, con gli stessi filtri del catalogo
+  List<StorySummary> _interviews = const [];
+  int _ivGen = 0;
+
   bool get _filtering => _q.isNotEmpty || _decade != null || _genre != null;
 
   ApiClient get _api => AppScope.of(context).api;
@@ -94,7 +98,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refresh() async {
     _resetCatalog();
-    await Future.wait([_loadMore(), _loadFacets()]);
+    await Future.wait([_loadMore(), _loadFacets(), _loadInterviews()]);
+  }
+
+  Future<void> _loadInterviews() async {
+    final gen = ++_ivGen;
+    try {
+      final p = await _api.stories(q: _q, decade: _decade, genre: _genre, sort: _sort, format: StoryFormat.intervista);
+      if (mounted && gen == _ivGen) setState(() => _interviews = p.items);
+    } catch (_) {
+      // la fila delle interviste è facoltativa: in caso di errore non si mostra
+      if (mounted && gen == _ivGen) setState(() => _interviews = const []);
+    }
   }
 
   Future<void> _loadFacets() async {
@@ -122,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final gen = _gen;
     setState(() => _loading = true);
     try {
-      final p = await _api.stories(q: _q, page: _page + 1, decade: _decade, genre: _genre, sort: _sort);
+      final p = await _api.stories(q: _q, page: _page + 1, decade: _decade, genre: _genre, sort: _sort, format: StoryFormat.racconto);
       if (gen != _gen || !mounted) return;
       setState(() {
         _items.addAll(p.items);
@@ -147,6 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     _resetCatalog();
     _loadMore();
+    _loadInterviews();
   }
 
   void _onSearch(String v) {
@@ -163,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     _resetCatalog();
     _loadMore();
+    _loadInterviews();
   }
 
   @override
@@ -239,6 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
                 if (_facets != null && _facets!.total > 0) SliverToBoxAdapter(child: _filters(pad)),
+                if (_interviews.isNotEmpty) SliverToBoxAdapter(child: _interviewsRow(pad)),
                 SliverPadding(
                   padding: pad,
                   sliver: SliverToBoxAdapter(child: _catalogHeader()),
@@ -289,6 +307,41 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ],
+      ],
+    );
+  }
+
+  /// Le interviste a più voci, in una fila che scorre di lato.
+  Widget _interviewsRow(EdgeInsets pad) {
+    const w = 168.0;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: pad,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Space.xxl, bottom: Space.s),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(header: true, child: Text('Interviste', style: AppText.title(context))),
+                const SizedBox(height: 2),
+                Text('Chi c’era racconta: più voci, una canzone.', style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
+          height: w + 8 + 112 * textScale,
+          child: ListView.separated(
+            padding: pad,
+            scrollDirection: Axis.horizontal,
+            itemCount: _interviews.length,
+            separatorBuilder: (_, _) => const SizedBox(width: Space.m),
+            itemBuilder: (context, i) => SizedBox(width: w, child: StoryCard(story: _interviews[i])),
+          ),
+        ),
       ],
     );
   }

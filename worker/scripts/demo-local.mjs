@@ -15,6 +15,7 @@ import { checkSecrets } from '../../pipeline/check-secrets.mjs';
 import { encodeHls } from '../../pipeline/lib/hls.mjs';
 import { wrapKey } from '../../pipeline/lib/keywrap.mjs';
 import { run } from '../../pipeline/lib/proc.mjs';
+import { buildScriptText } from '../../pipeline/lib/dialogue.mjs';
 import { buildTiming } from '../../pipeline/lib/timing.mjs';
 
 const WORKER = join(fileURLToPath(import.meta.url), '..', '..');
@@ -118,12 +119,32 @@ async function main() {
       links: [`https://music.apple.com/it/search?term=${encodeURIComponent(title)}`, `https://music.youtube.com/search?q=${encodeURIComponent(title)}`, `https://open.spotify.com/search/${encodeURIComponent(title)}`] });
   });
 
+  // Un'intervista dimostrativa a tre voci (stesso tono al posto delle voci).
+  {
+    const { text, ranges } = buildScriptText([
+      { who: 'C', text: '[warmly] Siamo in un bar sul porto, dove tutto è cominciato. Con me c’è Rosa, che quella sera serviva ai tavoli.' },
+      { who: 'R', text: '[laughs] Serviva è una parola grossa. Correvo! Il locale era pieno di musicisti e nessuno pagava.' },
+      { who: 'T', text: '[interrupting] Io pagavo sempre, Rosa. Ero il tecnico del suono, me lo ricordo bene.' },
+      { who: 'C', text: 'Tommaso, allora tecnico del suono di ventisei anni, quella notte ha registrato tutto.' },
+      { who: 'T', text: '[sighs] Su un registratore a nastro prestato. E il nastro, poi, è sparito.' },
+    ]);
+    const ch = [...text];
+    const per = durationSec / ch.length;
+    add({
+      id: 'iv-demo-0', type: 'famous_song', format: 'intervista', date: ymd(now), title: 'Il nastro perduto', artist: 'I Fulmini', year: 1977,
+      tags: ['rock', 'demo'], text,
+      timing: buildTiming(text, { characters: ch, starts: ch.map((_, i) => i * per), ends: ch.map((_, i) => (i + 1) * per) }, durationSec),
+      script: { cast: [{ id: 'C', name: 'Conduttrice', role: 'Riff Teller' }, { id: 'R', name: 'Rosa', role: 'cameriera' }, { id: 'T', name: 'Tommaso', role: 'tecnico del suono' }], lines: ranges },
+    });
+  }
+
   let seed = '';
   for (const r of rows) {
-    seed += `INSERT INTO stories (id, type, date, title, artist, artist_id, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count, sources_json) VALUES (${[
-      r.id, r.type, r.date, r.title, r.artist, slug(r.artist), r.year, DEMO_TEXT, JSON.stringify(timing), timing.durationMs,
+    seed += `INSERT INTO stories (id, type, date, title, artist, artist_id, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count, sources_json, format, script_json) VALUES (${[
+      r.id, r.type, r.date, r.title, r.artist, slug(r.artist), r.year, r.text ?? DEMO_TEXT, JSON.stringify(r.timing ?? timing), (r.timing ?? timing).durationMs,
       JSON.stringify(r.tags), r.links?.[0], r.links?.[1], r.links?.[2], prefix, hls.segments.length,
       JSON.stringify([{ title: 'Wikipedia – Riff Teller (demo)', url: 'https://it.wikipedia.org/wiki/Rock' }, { title: 'Official Charts (demo)', url: 'https://www.officialcharts.com/' }]),
+      r.format ?? 'racconto', r.script ? JSON.stringify(r.script) : null,
     ].map(sql).join(', ')});\n`;
     seed += `INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[r.id, w.keyEnc, w.keyIv, `0x${hls.iv.toString('hex')}`].map(sql).join(', ')});\n`;
   }

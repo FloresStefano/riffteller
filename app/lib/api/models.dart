@@ -1,5 +1,17 @@
+/// Racconto (una voce) o intervista (più voci).
+enum StoryFormat {
+  racconto('racconto'),
+  intervista('intervista');
+
+  const StoryFormat(this.wire);
+  final String wire;
+
+  static StoryFormat parse(String? s) => s == 'intervista' ? intervista : racconto;
+}
+
 class StorySummary {
   StorySummary({
+    this.format = StoryFormat.racconto,
     required this.id,
     required this.date,
     required this.title,
@@ -11,6 +23,7 @@ class StorySummary {
     required this.tags,
   });
 
+  final StoryFormat format;
   final String id;
   final DateTime date;
   final String title;
@@ -23,6 +36,8 @@ class StorySummary {
 
   Duration get duration => Duration(milliseconds: durationMs);
 
+  bool get isInterview => format == StoryFormat.intervista;
+
   /// Seme per colori di copertina e poster: lo stesso artista ha gli stessi colori.
   String get paletteSeed => artistId ?? id;
 
@@ -32,6 +47,7 @@ class StorySummary {
   factory StorySummary.fromJson(Map<String, dynamic> j) {
     final tags = ((j['tags'] as List?) ?? const []).cast<String>();
     return StorySummary(
+      format: StoryFormat.parse(j['format'] as String?),
       id: j['id'] as String,
       date: DateTime.parse(j['date'] as String),
       title: j['title'] as String,
@@ -45,6 +61,7 @@ class StorySummary {
   }
 
   Map<String, dynamic> toJson() => {
+        'format': format.wire,
         'id': id,
         'date': date.toIso8601String().substring(0, 10),
         'title': title,
@@ -138,13 +155,55 @@ class SourceLink {
   }
 }
 
+/// Un personaggio dell'intervista.
+class CastMember {
+  const CastMember({required this.id, required this.name, this.role});
+  final String id;
+  final String name;
+  final String? role;
+}
+
+/// Una battuta: chi parla e dove sta nel testo (indici c0..c1).
+class ScriptLine {
+  const ScriptLine(this.who, this.c0, this.c1);
+  final String who;
+  final int c0;
+  final int c1;
+}
+
+/// Copione di un'intervista, per mostrare chi parla accanto al testo.
+class InterviewScript {
+  InterviewScript({required this.cast, required this.lines});
+  final List<CastMember> cast;
+  final List<ScriptLine> lines;
+
+  CastMember? member(String id) => cast.where((c) => c.id == id).firstOrNull;
+  int indexOf(String id) => cast.indexWhere((c) => c.id == id);
+
+  static InterviewScript? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final cast = [
+      for (final c in (j['cast'] as List? ?? const []))
+        if (c is Map && c['id'] is String && c['name'] is String)
+          CastMember(id: c['id'] as String, name: c['name'] as String, role: c['role'] as String?),
+    ];
+    final lines = [
+      for (final l in (j['lines'] as List? ?? const []))
+        if (l is Map && l['who'] is String && l['c0'] is num && l['c1'] is num)
+          ScriptLine(l['who'] as String, (l['c0'] as num).toInt(), (l['c1'] as num).toInt()),
+    ];
+    return cast.isEmpty || lines.isEmpty ? null : InterviewScript(cast: cast, lines: lines);
+  }
+}
+
 class StoryDetail {
-  StoryDetail({required this.summary, required this.text, required this.timing, required this.links, this.sources = const []});
+  StoryDetail({required this.summary, required this.text, required this.timing, required this.links, this.sources = const [], this.script});
   final StorySummary summary;
   final String text;
   final Timing timing;
   final SongLinks links;
   final List<SourceLink> sources;
+  final InterviewScript? script;
 
   factory StoryDetail.fromJson(Map<String, dynamic> j) => StoryDetail(
         summary: StorySummary.fromJson(j),
@@ -152,6 +211,7 @@ class StoryDetail {
         timing: Timing.fromJson(j['timing'] as Map<String, dynamic>),
         links: SongLinks.fromJson(j['links'] as Map<String, dynamic>?),
         sources: [for (final s in (j['sources'] as List? ?? const [])) ?SourceLink.fromJson(s)],
+        script: InterviewScript.fromJson(j['script']),
       );
 }
 
