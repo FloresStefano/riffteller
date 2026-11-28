@@ -1,20 +1,16 @@
-import 'dart:ui' as ui;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../ui/app_theme.dart';
 import '../ui/tokens.dart';
+import '../ui/widgets/brand.dart';
 
-/// Immagine del logo: microfono, chitarre incrociate, "Riff Teller – La tua
-/// storia, il tuo suono". Usata nella welcome page e nella testata di Scopri.
-const heroImage = AssetImage('assets/images/hero.webp');
-
-/// Pagina di benvenuto: il logo a tutta altezza, cosa fa Riff Teller e
-/// un'unica azione. Al primo avvio apre l'app; dopo è raggiungibile dal "i".
+/// Pagina di benvenuto, solo al primo avvio: il logo intero, cosa fa
+/// Riff Teller e un'unica azione.
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key, required this.onStart, this.ctaLabel = 'Inizia ad ascoltare'});
+  const WelcomeScreen({super.key, required this.onStart});
   final VoidCallback onStart;
-  final String ctaLabel;
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -28,7 +24,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    precacheImage(heroImage, context);
+    precacheImage(logoImage, context);
+    precacheImage(wordmarkImage, context);
     if (Motion.reduced(context)) {
       _in.value = 1;
     } else {
@@ -52,10 +49,26 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
     );
   }
 
-  Widget _image({BoxFit fit = BoxFit.cover, Alignment alignment = Alignment.center}) => AnimatedBuilder(
-        animation: _bg,
-        builder: (context, child) => Transform.scale(scale: 1.0 + _bg.value * 0.04, child: child),
-        child: Image(image: heroImage, fit: fit, alignment: alignment, semanticLabel: 'Riff Teller – La tua storia, il tuo suono'),
+  /// Il logo intero (mai tagliato) con un leggero "respiro" e il bagliore del fuoco.
+  Widget _logo(double size) => SizedBox.square(
+        dimension: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(radius: 0.6, colors: [Color(0x33FF8A2B), Color(0x000C0C0E)]),
+                ),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _bg,
+              builder: (context, child) => Transform.scale(scale: 0.98 + _bg.value * 0.02, child: child),
+              child: LogoImage(size: size),
+            ),
+          ],
+        ),
       );
 
   @override
@@ -90,27 +103,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
         const SizedBox(height: Space.xl),
         _stagger(0.6, SizedBox(
           width: wide ? 300 : double.infinity,
-          child: FilledButton(onPressed: widget.onStart, child: Text(widget.ctaLabel)),
+          child: FilledButton(onPressed: widget.onStart, child: const Text('Inizia ad ascoltare')),
         )),
       ],
     );
 
     if (wide) {
+      final logo = (size.height * 0.8).clamp(360.0, 640.0).toDouble();
       return Scaffold(
         body: Row(
           children: [
-            Expanded(flex: 5, child: ClipRect(child: _image(alignment: const Alignment(0, 0.3)))),
+            Expanded(flex: 5, child: Center(child: _logo(math.min(logo, size.width * 0.42)))),
             Expanded(
               flex: 6,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: RadialGradient(center: Alignment(-1, 0.4), radius: 1.2, colors: [Color(0x33FF8A2B), AppColors.bg]),
-                ),
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(Space.xxxl),
-                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: copy),
-                  ),
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(Space.xxxl),
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: copy),
                 ),
               ),
             ),
@@ -119,48 +128,26 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
       );
     }
 
-    // Telefono: l'immagine in alto (microfono, chitarre e logo), il testo sotto.
+    // Telefono: il logo intero in alto, il testo sotto.
     return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: const Image(image: heroImage, fit: BoxFit.cover),
-          ),
-          const ColoredBox(color: Color(0xB30C0C0E)),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, c) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: c.maxHeight),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        height: (c.maxHeight * 0.58).clamp(320.0, 560.0),
-                        width: double.infinity,
-                        child: ShaderMask(
-                          blendMode: BlendMode.dstIn,
-                          shaderCallback: (r) => const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.white, Colors.white, Colors.transparent],
-                            stops: [0, 0.85, 1],
-                          ).createShader(r),
-                          child: ClipRect(child: _image(alignment: const Alignment(0, 0.75))),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.xl),
-                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: copy),
-                      ),
-                    ],
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, c) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _logo(math.min(c.maxWidth, math.max(280.0, c.maxHeight * 0.5))),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.xl),
+                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: copy),
                   ),
-                ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

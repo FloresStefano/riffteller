@@ -7,6 +7,7 @@ import '../app_scope.dart';
 import '../ui/app_theme.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
+import '../ui/widgets/brand.dart';
 import '../ui/widgets/metal.dart';
 import '../ui/widgets/pressable.dart';
 import '../ui/widgets/skeleton.dart';
@@ -58,14 +59,13 @@ class _ArtistsScreenState extends State<ArtistsScreen> with AutomaticKeepAliveCl
               final items = q.isEmpty ? all : all.where((a) => a.name.toLowerCase().contains(q)).toList();
               return CustomScrollView(
                 slivers: [
+                  const SliverPersistentHeader(pinned: true, delegate: BrandBarDelegate()),
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, Space.xl, side, Space.m),
+                    padding: EdgeInsets.fromLTRB(side, Space.m, side, Space.m),
                     sliver: SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('RIFF TELLER', style: AppText.overline(context)),
-                          const SizedBox(height: Space.xs),
                           MetalText('Artisti', style: AppText.display(context)),
                           const SizedBox(height: Space.xs),
                           Text(

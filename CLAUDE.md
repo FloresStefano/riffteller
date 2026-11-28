@@ -107,7 +107,9 @@ confronto affiancato).
 
 Design system in `app/lib/ui/` (colori, spaziature, tipografia, componenti):
 usa quei valori invece di numeri e colori scritti a mano. Tema scuro "forgia"
-(antracite, rame, fuoco) ripreso dal logo (`app/assets/images/hero.webp`).
+(antracite, rame, fuoco) ripreso dal logo (`app/assets/images/logo.webp`). La scritta del marchio
+(`wordmark.webp`, widget `Wordmark` in `app/lib/ui/widgets/brand.dart`) va
+usata al posto di un testo "Riff Teller" in tutte le pagine.
 
 ## Segreti
 

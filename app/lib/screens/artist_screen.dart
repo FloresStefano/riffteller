@@ -7,6 +7,7 @@ import '../app_scope.dart';
 import '../ui/app_theme.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
+import '../ui/widgets/brand.dart';
 import '../ui/widgets/metal.dart';
 import '../ui/widgets/skeleton.dart';
 import '../ui/widgets/states.dart';
@@ -163,10 +164,16 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back_rounded),
-                tooltip: 'Indietro',
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    tooltip: 'Indietro',
+                  ),
+                  const Expanded(child: Center(child: Wordmark(height: 24))),
+                  const SizedBox(width: 48 - Space.l + Space.xs),
+                ],
               ),
               Padding(
                 padding: const EdgeInsets.only(left: Space.s),

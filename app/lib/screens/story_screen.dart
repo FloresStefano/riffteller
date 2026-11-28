@@ -8,6 +8,7 @@ import '../player/playback_controller.dart';
 import '../ui/app_theme.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
+import '../ui/widgets/brand.dart';
 import '../ui/widgets/play_button.dart';
 import '../ui/widgets/skeleton.dart';
 import '../ui/widgets/states.dart';
@@ -98,7 +99,7 @@ class _TopBar extends StatelessWidget {
               icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
               tooltip: 'Chiudi',
             ),
-            Expanded(child: Text('IN ASCOLTO', textAlign: TextAlign.center, style: AppText.overline(context, color: AppColors.textMuted))),
+            const Expanded(child: Center(child: Wordmark(height: 24))),
             if (onOriginal != null)
               IconButton(
                 onPressed: onOriginal,

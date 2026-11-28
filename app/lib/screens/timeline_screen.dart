@@ -7,6 +7,7 @@ import '../app_scope.dart';
 import '../ui/app_theme.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
+import '../ui/widgets/brand.dart';
 import '../ui/widgets/metal.dart';
 import '../ui/widgets/skeleton.dart';
 import '../ui/widgets/states.dart';
@@ -129,8 +130,9 @@ class _TimelineScreenState extends State<TimelineScreen>
                     )).decade;
                 return CustomScrollView(
                   slivers: [
+                    const SliverPersistentHeader(pinned: true, delegate: BrandBarDelegate()),
                     SliverPadding(
-                      padding: pad.copyWith(top: Space.xl),
+                      padding: pad.copyWith(top: Space.m),
                       sliver: SliverToBoxAdapter(
                         child: _header(context, names),
                       ),
@@ -220,8 +222,6 @@ class _TimelineScreenState extends State<TimelineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('RIFF TELLER', style: AppText.overline(context)),
-        const SizedBox(height: Space.xs),
         MetalText('Linea del tempo', style: AppText.display(context)),
         const SizedBox(height: Space.xs),
         Text(

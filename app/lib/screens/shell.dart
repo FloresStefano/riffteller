@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../ui/nav_controller.dart';
 import '../ui/tokens.dart';
-import '../ui/widgets/metal.dart';
+import '../ui/widgets/brand.dart';
 import '../ui/widgets/mini_player.dart';
 import 'artists_screen.dart';
 import 'home_screen.dart';
@@ -44,8 +44,11 @@ class AppShell extends StatelessWidget {
                   selectedIndex: index,
                   onDestinationSelected: (i) => nav.go(AppTab.values[i]),
                   leading: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Space.l),
-                    child: MetalText('RT', style: AppTextShell.brand),
+                    padding: const EdgeInsets.symmetric(vertical: Space.m),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.chip),
+                      child: const Image(image: logoImage, width: 56, height: 56, semanticLabel: 'Riff Teller'),
+                    ),
                   ),
                   destinations: [
                     for (final (_, icon, selected, label) in _destinations)
@@ -80,8 +83,4 @@ class AppShell extends StatelessWidget {
       },
     );
   }
-}
-
-abstract final class AppTextShell {
-  static const brand = TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 1);
 }

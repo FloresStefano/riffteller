@@ -12,10 +12,9 @@ import '../ui/tokens.dart';
 import '../ui/widgets/skeleton.dart';
 import '../ui/widgets/states.dart';
 import '../ui/widgets/story_cards.dart';
-import '../ui/widgets/metal.dart';
-import 'welcome_screen.dart';
+import '../ui/widgets/brand.dart';
 
-/// Home di Famous Song: in evidenza, continua ad ascoltare, filtri per
+/// Scopri: il logo (la scritta resta fissa in alto), ricerca, continua ad ascoltare, filtri per
 /// decennio e genere, ricerca e catalogo a griglia con caricamento a pagine.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -134,13 +133,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadMore();
   }
 
-  void _openAbout() {
-    Navigator.of(context).push(MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (ctx) => WelcomeScreen(onStart: () => Navigator.of(ctx).pop(), ctaLabel: 'Torna ai racconti'),
-    ));
-  }
-
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -162,7 +154,11 @@ class _HomeScreenState extends State<HomeScreen> {
             onRefresh: _refresh,
             child: CustomScrollView(
               slivers: [
-                SliverToBoxAdapter(child: _HeroBanner(onAbout: _openAbout, contentPadding: pad)),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: LogoHeaderDelegate(logoSize: math.min(width, 460)),
+                ),
+                SliverToBoxAdapter(child: _Tagline(padding: pad)),
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SearchHeader(
@@ -365,113 +361,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Testata con l'immagine del logo (microfono, chitarre incrociate, scintille).
-/// Telefono: l'immagine riempie la testata e sfuma nel fondo.
-/// Computer: l'immagine è un poster a destra, il titolo a sinistra.
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.onAbout, required this.contentPadding});
-  final VoidCallback onAbout;
-  final EdgeInsets contentPadding;
+/// Sottotitolo sotto il logo.
+class _Tagline extends StatelessWidget {
+  const _Tagline({required this.padding});
+  final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
-    final wide = w >= 720;
-    final about = IconButton(
-      onPressed: onAbout,
-      style: IconButton.styleFrom(backgroundColor: AppColors.scrim),
-      icon: const Icon(Icons.info_outline_rounded, color: AppColors.text),
-      tooltip: 'Cos’è Riff Teller',
-    );
-    final subtitle = Text(
-      'Come sono nate le canzoni famose, che cosa raccontano, perché sono diventate leggenda.',
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
-    );
-
-    if (!wide) {
-      final h = (w * 1.15).clamp(380.0, 520.0);
-      // Il sottotitolo sta sotto l'immagine, per non coprire la targhetta del logo.
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: h,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const Image(image: heroImage, fit: BoxFit.cover, alignment: Alignment(0, 0.75), semanticLabel: 'Riff Teller – La tua storia, il tuo suono'),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x000C0C0E), Color(0x000C0C0E), AppColors.bg],
-                      stops: [0, 0.86, 1],
-                    ),
-                  ),
-                ),
-                Positioned(top: Space.xs, right: Space.xs, child: about),
-              ],
+  Widget build(BuildContext context) => Padding(
+        padding: padding.copyWith(top: Space.xxs, bottom: Space.s),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Text(
+              'Come sono nate le canzoni famose, che cosa raccontano, perché sono diventate leggenda.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
             ),
           ),
-          Padding(padding: contentPadding.copyWith(top: Space.xs), child: subtitle),
-        ],
-      );
-    }
-
-    return Padding(
-      padding: contentPadding.copyWith(top: Space.l, bottom: Space.m),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.sheet),
-        child: SizedBox(
-          height: 360,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const DecoratedBox(decoration: BoxDecoration(color: AppColors.surface1)),
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                width: 360,
-                child: const Image(image: heroImage, fit: BoxFit.cover, alignment: Alignment(0, 0.55)),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.surface1, AppColors.surface1, Color(0x00151518)],
-                    stops: [0, 0.45, 0.75],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(Space.xxl),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('RIFF TELLER · FAMOUS SONG', style: AppText.overline(context)),
-                          const SizedBox(height: Space.s),
-                          MetalText('Le storie dietro\nle canzoni', style: AppText.display(context).copyWith(fontSize: 48)),
-                          const SizedBox(height: Space.m),
-                          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: subtitle),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 360),
-                  ],
-                ),
-              ),
-              Positioned(top: Space.s, right: Space.s, child: about),
-            ],
-          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _SectionTitle extends StatelessWidget {
