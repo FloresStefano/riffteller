@@ -179,6 +179,10 @@ class BrandBarDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(BrandBarDelegate old) => old.inset != inset;
 }
 
+/// Scorrimento oltre il quale in Scopri compare il badge (la scritta è agganciata).
+double logoBadgeThreshold(double logoSize, {double topPadding = Space.xs}) =>
+    topPadding + logoSize * (_logoWordTop + _logoWordBottom) / 2 - brandBarHeight / 2;
+
 /// Testata di Scopri: il logo intero che scorre via; quando la sua scritta
 /// arriva in cima si "aggancia" alla barra, e compare il badge col microfono.
 class LogoHeaderDelegate extends SliverPersistentHeaderDelegate {

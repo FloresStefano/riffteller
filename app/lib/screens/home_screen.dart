@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
@@ -24,6 +25,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _search = TextEditingController();
+
+  // Quando compare il badge col microfono, la ricerca si sposta per lasciargli posto.
+  final _scroll = ScrollController();
+  final _badgeShown = ValueNotifier(false);
+  double _badgeAt = double.infinity;
   Timer? _debounce;
 
   // filtri
@@ -54,9 +60,32 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_updateBadgeRoom);
+  }
+
+  final _viewKey = GlobalKey();
+  final _searchKey = GlobalKey();
+
+  /// Sposta la ricerca solo se il badge è visibile e lei gli arriva sotto.
+  void _updateBadgeRoom() {
+    var under = false;
+    final view = _viewKey.currentContext?.findRenderObject() as RenderBox?;
+    final field = _searchKey.currentContext?.findRenderObject() as RenderBox?;
+    if (_scroll.offset > _badgeAt && view != null && field != null) {
+      final top = field.localToGlobal(Offset.zero).dy - view.localToGlobal(Offset.zero).dy;
+      under = top < brandBarHeight + micBadgeOverhang;
+    }
+    _badgeShown.value = under;
+  }
+
+  @override
   void dispose() {
     _debounce?.cancel();
     _search.dispose();
+    _scroll.dispose();
+    _badgeShown.dispose();
     super.dispose();
   }
 
@@ -139,6 +168,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final side = math.max(Space.l, (width - Space.maxContent) / 2);
     final pad = EdgeInsets.symmetric(horizontal: side);
     final progress = AppScope.of(context).progress;
+    final logoSize = math.min(width, 460.0);
+    _badgeAt = logoBadgeThreshold(logoSize);
 
     return Scaffold(
       body: SafeArea(
@@ -153,20 +184,28 @@ class _HomeScreenState extends State<HomeScreen> {
             backgroundColor: AppColors.surface2,
             onRefresh: _refresh,
             child: CustomScrollView(
+              key: _viewKey,
+              controller: _scroll,
               slivers: [
                 SliverPersistentHeader(
                   pinned: true,
-                  delegate: LogoHeaderDelegate(logoSize: math.min(width, 460), inset: side),
+                  delegate: LogoHeaderDelegate(logoSize: logoSize, inset: side),
                 ),
                 SliverToBoxAdapter(child: _Tagline(padding: pad)),
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SearchHeader(
                     padding: pad,
-                    child: _SearchField(controller: _search, onChanged: _onSearch, onClear: () {
-                      _search.clear();
-                      _apply(q: '');
-                    }),
+                    shifted: _badgeShown,
+                    child: _SearchField(
+                      key: _searchKey,
+                      controller: _search,
+                      onChanged: _onSearch,
+                      onClear: () {
+                        _search.clear();
+                        _apply(q: '');
+                      },
+                    ),
                   ),
                 ),
                 if (!_filtering) ...[
@@ -196,9 +235,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                 ],
-                if (_facets != null && _facets!.total > 0)
-                  SliverToBoxAdapter(child: _filters(pad)),
-                SliverPadding(padding: pad, sliver: SliverToBoxAdapter(child: _catalogHeader())),
+                if (_facets != null && _facets!.total > 0) SliverToBoxAdapter(child: _filters(pad)),
+                SliverPadding(
+                  padding: pad,
+                  sliver: SliverToBoxAdapter(child: _catalogHeader()),
+                ),
                 SliverPadding(
                   padding: pad.copyWith(bottom: 140),
                   sliver: ListenableBuilder(listenable: progress, builder: (context, _) => _grid()),
@@ -250,11 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _catalogHeader() {
-    final parts = [
-      if (_q.isNotEmpty) '“$_q”',
-      if (_decade != null) decadeLabel(_decade!),
-      if (_genre != null) capitalize(_genre!),
-    ];
+    final parts = [if (_q.isNotEmpty) '“$_q”', if (_decade != null) decadeLabel(_decade!), if (_genre != null) capitalize(_genre!)];
     final title = _filtering ? 'Risultati' : 'Tutti i racconti';
     return Padding(
       padding: const EdgeInsets.only(top: Space.xxl, bottom: Space.s),
@@ -269,8 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 initialValue: _sort,
                 onSelected: (s) => _apply(sort: s),
                 itemBuilder: (_) => [
-                  for (final s in StorySort.values)
-                    CheckedPopupMenuItem(value: s, checked: s == _sort, child: Text(s.label)),
+                  for (final s in StorySort.values) CheckedPopupMenuItem(value: s, checked: s == _sort, child: Text(s.label)),
                 ],
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: Space.s),
@@ -290,8 +326,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(parts.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  child: Text(
+                    parts.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 ),
                 TextButton(onPressed: _clearAll, child: const Text('Azzera filtri')),
               ],
@@ -341,20 +381,19 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisSpacing: Space.l,
             mainAxisExtent: extent,
           ),
-          delegate: SliverChildBuilderDelegate(
-            (context, i) {
-              if (showSkeletons) return const Shimmer(child: StoryCardSkeleton());
-              if (i >= _items.length) {
-                return _error != null
-                    ? Center(child: TextButton(onPressed: _loadMore, child: const Text('Riprova')))
-                    : const Shimmer(child: StoryCardSkeleton());
-              }
-              final s = _items[i];
-              final p = AppScope.of(context).progress.of(s.id);
-              return StoryCard(story: s, progress: p != null && p.fraction > 0.03 && p.fraction < 0.95 ? p : null);
-            },
-            childCount: count,
-          ),
+          delegate: SliverChildBuilderDelegate((context, i) {
+            if (showSkeletons) return const Shimmer(child: StoryCardSkeleton());
+            if (i >= _items.length) {
+              return _error != null
+                  ? Center(
+                      child: TextButton(onPressed: _loadMore, child: const Text('Riprova')),
+                    )
+                  : const Shimmer(child: StoryCardSkeleton());
+            }
+            final s = _items[i];
+            final p = AppScope.of(context).progress.of(s.id);
+            return StoryCard(story: s, progress: p != null && p.fraction > 0.03 && p.fraction < 0.95 ? p : null);
+          }, childCount: count),
         );
       },
     );
@@ -368,18 +407,18 @@ class _Tagline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: padding.copyWith(top: Space.xxs, bottom: Space.s),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Text(
-              'Come sono nate le canzoni famose, che cosa raccontano, perché sono diventate leggenda.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
-            ),
-          ),
+    padding: padding.copyWith(top: Space.xxs, bottom: Space.s),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Text(
+          'Come sono nate le canzoni famose, che cosa raccontano, perché sono diventate leggenda.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -388,40 +427,41 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: Space.xxl, bottom: Space.s),
-        child: Semantics(header: true, child: Text(text, style: AppText.title(context))),
-      );
+    padding: const EdgeInsets.only(top: Space.xxl, bottom: Space.s),
+    child: Semantics(header: true, child: Text(text, style: AppText.title(context))),
+  );
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller, required this.onChanged, required this.onClear});
+  const _SearchField({super.key, required this.controller, required this.onChanged, required this.onClear});
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<TextEditingValue>(
-        valueListenable: controller,
-        builder: (context, v, _) => TextField(
-          controller: controller,
-          onChanged: onChanged,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: 'Cerca un titolo o un artista',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: v.text.isEmpty
-                ? null
-                : IconButton(onPressed: onClear, icon: const Icon(Icons.close_rounded), tooltip: 'Cancella ricerca'),
-          ),
-        ),
-      );
+    valueListenable: controller,
+    builder: (context, v, _) => TextField(
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Cerca un titolo o un artista',
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: v.text.isEmpty
+            ? null
+            : IconButton(onPressed: onClear, icon: const Icon(Icons.close_rounded), tooltip: 'Cancella ricerca'),
+      ),
+    ),
+  );
 }
 
 /// Barra di ricerca che resta in alto durante lo scorrimento.
 class _SearchHeader extends SliverPersistentHeaderDelegate {
-  _SearchHeader({required this.child, required this.padding});
+  _SearchHeader({required this.child, required this.padding, required this.shifted});
   final Widget child;
   final EdgeInsets padding;
+  final ValueListenable<bool> shifted;
 
   @override
   double get minExtent => 72;
@@ -430,24 +470,23 @@ class _SearchHeader extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    // Agganciata sotto la barra: si sposta a destra per lasciare posto al badge col microfono.
-    final docked = shrinkOffset > 0;
-    return AnimatedContainer(
-      duration: Motion.fast,
-      curve: Motion.curve,
-      color: AppColors.bg,
-      padding: padding.copyWith(
-        top: Space.xs,
-        bottom: Space.xs,
-        left: docked ? padding.left + micBadgeSize + Space.s : padding.left,
+    // Con il badge col microfono visibile si sposta a destra per lasciargli posto.
+    return ValueListenableBuilder<bool>(
+      valueListenable: shifted,
+      builder: (context, docked, child) => AnimatedContainer(
+        duration: Motion.fast,
+        curve: Motion.curve,
+        color: AppColors.bg,
+        padding: padding.copyWith(top: Space.xs, bottom: Space.xs, left: docked ? padding.left + micBadgeSize + Space.s : padding.left),
+        alignment: Alignment.center,
+        child: child,
       ),
-      alignment: Alignment.center,
       child: child,
     );
   }
 
   @override
-  bool shouldRebuild(_SearchHeader old) => old.child != child || old.padding != padding;
+  bool shouldRebuild(_SearchHeader old) => old.child != child || old.padding != padding || old.shifted != shifted;
 }
 
 class _ChipRow extends StatelessWidget {
@@ -457,15 +496,15 @@ class _ChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 44,
-        child: ListView.separated(
-          padding: padding,
-          scrollDirection: Axis.horizontal,
-          itemCount: children.length,
-          separatorBuilder: (_, _) => const SizedBox(width: Space.xs),
-          itemBuilder: (_, i) => children[i],
-        ),
-      );
+    height: 44,
+    child: ListView.separated(
+      padding: padding,
+      scrollDirection: Axis.horizontal,
+      itemCount: children.length,
+      separatorBuilder: (_, _) => const SizedBox(width: Space.xs),
+      itemBuilder: (_, i) => children[i],
+    ),
+  );
 }
 
 class _FilterChip extends StatelessWidget {
@@ -488,9 +527,15 @@ class _FilterChip extends StatelessWidget {
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: TextStyle(color: fg, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(width: 6),
-            Text('$count', style: TextStyle(color: fg.withValues(alpha: 0.6), fontWeight: FontWeight.w500, fontSize: 12)),
+            Text(
+              '$count',
+              style: TextStyle(color: fg.withValues(alpha: 0.6), fontWeight: FontWeight.w500, fontSize: 12),
+            ),
           ],
         ),
       ),
