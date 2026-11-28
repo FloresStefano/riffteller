@@ -3,19 +3,20 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
 
-/// Tipografia: serif vintage per i titoli (richiama il logo), sans pulito per
-/// l'interfaccia, serif da lettura per il testo dei racconti.
+/// Tipografia: Oswald (condensato, da manifesto rock) per i titoli, Inter per
+/// l'interfaccia, Lora (serif da lettura) per il testo dei racconti.
 abstract final class AppText {
-  static TextStyle brand(double size) => GoogleFonts.rye(fontSize: size, color: AppColors.goldSoft, letterSpacing: 0.5);
+  static TextStyle brand(double size) => GoogleFonts.oswald(
+        fontSize: size, color: AppColors.gold, fontWeight: FontWeight.w700, letterSpacing: 2);
 
-  static TextStyle display(BuildContext c) => GoogleFonts.playfairDisplay(
-        fontSize: 34, height: 1.1, fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.3);
+  static TextStyle display(BuildContext c) => GoogleFonts.oswald(
+        fontSize: 36, height: 1.05, fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: 0.3);
 
-  static TextStyle headline(BuildContext c) => GoogleFonts.playfairDisplay(
-        fontSize: 26, height: 1.15, fontWeight: FontWeight.w700, color: AppColors.text);
+  static TextStyle headline(BuildContext c) => GoogleFonts.oswald(
+        fontSize: 28, height: 1.1, fontWeight: FontWeight.w600, color: AppColors.text, letterSpacing: 0.3);
 
-  static TextStyle title(BuildContext c) => GoogleFonts.playfairDisplay(
-        fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.text);
+  static TextStyle title(BuildContext c) => GoogleFonts.oswald(
+        fontSize: 21, height: 1.2, fontWeight: FontWeight.w600, color: AppColors.text, letterSpacing: 0.4);
 
   /// Etichetta di sezione: maiuscolo spaziato, piccolo.
   static TextStyle overline(BuildContext c, {Color color = AppColors.gold}) => GoogleFonts.inter(
@@ -153,5 +154,27 @@ ThemeData buildAppTheme() {
       textStyle: const TextStyle(color: AppColors.text, fontSize: 12.5),
     ),
     dividerTheme: const DividerThemeData(color: AppColors.outline, thickness: 1, space: 1),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.surface1,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: AppColors.amber.withValues(alpha: 0.16),
+      height: 68,
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: s.contains(WidgetState.selected) ? AppColors.amber : AppColors.textMuted,
+          )),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? AppColors.amber : AppColors.textMuted),
+      ),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: AppColors.surface1,
+      indicatorColor: AppColors.amber.withValues(alpha: 0.16),
+      selectedIconTheme: const IconThemeData(color: AppColors.amber),
+      unselectedIconTheme: const IconThemeData(color: AppColors.textMuted),
+      selectedLabelTextStyle: const TextStyle(color: AppColors.amber, fontWeight: FontWeight.w700, fontSize: 14),
+      unselectedLabelTextStyle: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600, fontSize: 14),
+    ),
   );
 }

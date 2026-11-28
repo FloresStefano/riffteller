@@ -127,6 +127,7 @@ async function main() {
       date: story.date,
       title: story.title,
       artist: story.artist,
+      artist_id: story.artist_id,
       year: story.year,
       text: story.text,
       timing_json: JSON.stringify(timing),

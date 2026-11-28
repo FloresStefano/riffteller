@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import 'artist_models.dart';
 import 'models.dart';
+
+export 'artist_models.dart';
 
 class ApiException implements Exception {
   ApiException(this.status, this.message);
@@ -65,4 +68,13 @@ class ApiClient {
   Future<Facets> facets() async => Facets.fromJson(await _get('/facets'));
 
   Future<StoryDetail> story(String id) async => StoryDetail.fromJson(await _get('/stories/$id'));
+
+  Future<List<ArtistSummary>> artists() async =>
+      [for (final a in (await _get('/artists'))['items'] as List) ArtistSummary.fromJson(a)];
+
+  Future<ArtistDetail> artist(String id) async => ArtistDetail.fromJson(await _get('/artists/$id'));
+
+  /// Al massimo 2 artisti: con almeno uno compaiono anche i loro eventi.
+  Future<Timeline> timeline({List<String> artists = const []}) async =>
+      Timeline.fromJson(await _get('/timeline', artists.isEmpty ? null : {'artists': artists.join(',')}));
 }

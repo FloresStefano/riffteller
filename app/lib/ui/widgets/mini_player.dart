@@ -9,7 +9,10 @@ import 'vinyl_cover.dart';
 
 /// Mini-player fisso in basso: compare quando c'è un racconto caricato.
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key});
+  const MiniPlayer({super.key, this.safeBottom = true});
+
+  /// false quando sotto c'è già la barra di navigazione (che gestisce il margine).
+  final bool safeBottom;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +30,7 @@ class MiniPlayer extends StatelessWidget {
               : SafeArea(
                   key: ValueKey(st.summary.id),
                   top: false,
+                  bottom: safeBottom,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.s, Space.s),
                     // heightFactor 1: occupa solo l'altezza del player, in fondo allo schermo
@@ -53,7 +57,7 @@ class MiniPlayer extends StatelessWidget {
                                   padding: const EdgeInsets.fromLTRB(Space.s, Space.xs, Space.xxs, Space.xs),
                                   child: Row(
                                     children: [
-                                      VinylCover(seed: st.summary.id, size: 44, radius: 10, spinning: pb.playing),
+                                      VinylCover(seed: st.summary.paletteSeed, size: 44, radius: 10, spinning: pb.playing),
                                       const SizedBox(width: Space.s),
                                       Expanded(
                                         child: Column(

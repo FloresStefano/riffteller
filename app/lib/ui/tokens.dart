@@ -1,28 +1,43 @@
 import 'package:flutter/material.dart';
 
-/// Palette "valvole e carta": nero caffè, legno, ambra e oro antico, crema.
-/// Ripresa dal logo di Riff Teller. Contrasto testo/fondo ≥ 4.5:1 (AA),
-/// tranne [textFaint], usato solo per dettagli non essenziali.
+/// Palette "forgia": antracite e grafite come il fondo del logo, rame e
+/// bronzo come le scritte, fuoco come le scintille tra le chitarre, cromo
+/// invecchiato per i dettagli. Contrasto testo/fondo ≥ 4.5:1 (AA), tranne
+/// [textFaint], usato solo per dettagli non essenziali.
+/// (I nomi amber/gold restano per compatibilità: amber = fuoco, gold = rame.)
 abstract final class AppColors {
-  static const bg = Color(0xFF0E0B08);
-  static const surface1 = Color(0xFF17120D);
-  static const surface2 = Color(0xFF211A13);
-  static const surface3 = Color(0xFF2C2319);
-  static const outline = Color(0x2EF2E6D0); // crema al 18%
-  static const outlineStrong = Color(0x52F2E6D0);
+  static const bg = Color(0xFF0C0C0E);
+  static const surface1 = Color(0xFF151518);
+  static const surface2 = Color(0xFF1E1E22);
+  static const surface3 = Color(0xFF2A2A2F);
+  static const outline = Color(0x1FE8E6E3); // grigio chiaro al 12%
+  static const outlineStrong = Color(0x40E8E6E3);
 
-  static const amber = Color(0xFFE3A94B); // colore d'azione
-  static const amberPressed = Color(0xFFC98F33);
-  static const gold = Color(0xFFC9963F);
-  static const goldSoft = Color(0xFFF0CB80);
-  static const ampRed = Color(0xFFC4573A); // stato "in onda"
+  static const amber = Color(0xFFFF8A2B); // fuoco: colore d'azione
+  static const amberPressed = Color(0xFFE26F12);
+  static const gold = Color(0xFFD08A55); // rame delle scritte
+  static const goldSoft = Color(0xFFFFC27A); // brace
+  static const chrome = Color(0xFFC9CCD1); // cromo invecchiato
+  static const ampRed = Color(0xFFE5513C); // stato "in onda", errori
 
-  static const text = Color(0xFFF2E6D0); // crema, non bianco puro
-  static const textMuted = Color(0xFFBCAB91);
-  static const textFaint = Color(0xFF85745E);
-  static const onAmber = Color(0xFF1A1208);
+  static const text = Color(0xFFF3EFEA);
+  static const textMuted = Color(0xFFB4AEA7);
+  static const textFaint = Color(0xFF7B7670);
+  static const onAmber = Color(0xFF1A0D04);
 
-  static const scrim = Color(0xCC0E0B08);
+  static const scrim = Color(0xCC0C0C0E);
+
+  /// Bagliore metallico per i titoli (rame → brace → rame).
+  static const metal = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFFD9A8), Color(0xFFE0975C), Color(0xFF9C5A2E)],
+    stops: [0, 0.55, 1],
+  );
+
+  /// Colori per distinguere due artisti nella linea del tempo.
+  static const compareA = Color(0xFFFF8A2B);
+  static const compareB = Color(0xFF7FB2E5);
 }
 
 /// Spaziature su griglia da 4/8 pt.
@@ -72,15 +87,16 @@ abstract final class Shadows {
   ];
 }
 
-/// Tavolozze calde per le copertine generate (vinile su etichetta colorata).
+/// Tavolozze per copertine e poster: fuoco, rame, acciaio, ruggine, oro,
+/// blu elettrico. Lo stesso artista ha sempre la stessa tavolozza.
 abstract final class CoverPalettes {
   static const _all = [
-    [Color(0xFFE3A94B), Color(0xFF7A4A1C)], // ambra / tabacco
-    [Color(0xFFC4573A), Color(0xFF4A1F14)], // rosso amplificatore
-    [Color(0xFFD9C08C), Color(0xFF5B4A2C)], // carta / sabbia
-    [Color(0xFF8FA37A), Color(0xFF2F3A24)], // verde salvia
-    [Color(0xFFB98A5E), Color(0xFF3E2A19)], // legno
-    [Color(0xFF7F95A8), Color(0xFF26313B)], // blu acciaio
+    [Color(0xFFFF8A2B), Color(0xFF3A1606)], // fuoco
+    [Color(0xFFD08A55), Color(0xFF2B1A10)], // rame
+    [Color(0xFF9FB0C2), Color(0xFF1B222B)], // acciaio
+    [Color(0xFFE5513C), Color(0xFF2A0D0A)], // ruggine
+    [Color(0xFFE9C46A), Color(0xFF2E2410)], // oro
+    [Color(0xFF6FA8DC), Color(0xFF0F1D2C)], // blu elettrico
   ];
 
   static List<Color> of(String seed) {

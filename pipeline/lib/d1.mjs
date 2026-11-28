@@ -53,12 +53,12 @@ export async function deleteStory(cfg, id) {
 export async function insertStory(cfg, story, keyRow) {
   await query(
     cfg,
-    `INSERT INTO stories (id, type, date, title, artist, year, text, timing_json,
+    `INSERT INTO stories (id, type, date, title, artist, artist_id, year, text, timing_json,
                           duration_ms, tags, link_apple, link_youtube, link_spotify,
                           hls_prefix, segment_count)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      story.id, story.type, story.date, story.title, story.artist ?? null,
+      story.id, story.type, story.date, story.title, story.artist ?? null, story.artist_id ?? null,
       story.year ?? null, story.text, story.timing_json, story.duration_ms, story.tags,
       story.link_apple ?? null, story.link_youtube ?? null, story.link_spotify ?? null,
       story.hls_prefix, story.segment_count,

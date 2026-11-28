@@ -3,7 +3,7 @@
 
 export const PAGE_SIZE = 20;
 
-const SUMMARY_COLS = `s.id, s.type, s.date, s.title, s.artist, s.year, s.duration_ms, s.tags`;
+const SUMMARY_COLS = `s.id, s.type, s.date, s.title, s.artist, s.artist_id, s.year, s.duration_ms, s.tags`;
 const PUBLISHED = `s.status = 'published' AND s.type = 'famous_song'`;
 const GENRE = `lower(json_extract(s.tags, '$[0]'))`;
 
@@ -31,6 +31,7 @@ export function summary(row) {
     date: row.date,
     title: row.title,
     artist: row.artist,
+    artistId: row.artist_id,
     year: row.year,
     genre: tags[0] ?? null,
     durationMs: row.duration_ms,
@@ -121,4 +122,108 @@ export async function getKeyRow(db, id) {
     )
     .bind(id)
     .first();
+}
+
+// --- Artisti e linea del tempo --------------------------------------------
+
+const ARTIST_STATS = `
+  SELECT s.artist_id AS id, min(s.artist) AS name, count(*) AS story_count,
+         min(s.year) AS first_year, max(s.year) AS last_year,
+         lower(json_extract(min(s.tags), '$[0]')) AS genre
+    FROM stories s
+   WHERE ${PUBLISHED} AND s.artist_id IS NOT NULL`;
+
+function artistSummary(row, card) {
+  return {
+    id: row.id,
+    name: card?.name ?? row.name,
+    storyCount: row.story_count,
+    firstYear: row.first_year,
+    lastYear: row.last_year,
+    genre: row.genre,
+    kind: card?.kind ?? null,
+    origin: card?.origin ?? null,
+    formedYear: card?.formed_year ?? null,
+    hasCard: Boolean(card),
+  };
+}
+
+/** Artisti con almeno un racconto pubblicato, in ordine alfabetico. */
+export async function listArtists(db) {
+  const [stats, cards] = await db.batch([
+    db.prepare(`${ARTIST_STATS} GROUP BY s.artist_id`),
+    db.prepare(`SELECT id, name, kind, origin, formed_year FROM artists`),
+  ]);
+  const byId = new Map(cards.results.map((c) => [c.id, c]));
+  return stats.results
+    .map((r) => artistSummary(r, byId.get(r.id)))
+    .sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }));
+}
+
+/** Carta d'identità, eventi e racconti di un artista (null se non ha racconti). */
+export async function getArtist(db, id) {
+  const [stats, card, events, stories] = await db.batch([
+    db.prepare(`${ARTIST_STATS} AND s.artist_id = ? GROUP BY s.artist_id`).bind(id),
+    db.prepare(`SELECT * FROM artists WHERE id = ?`).bind(id),
+    db.prepare(`SELECT year, month, day, kind, title, description FROM artist_events WHERE artist_id = ? ORDER BY year, month, day, id`).bind(id),
+    db.prepare(`SELECT ${SUMMARY_COLS} FROM stories s WHERE ${PUBLISHED} AND s.artist_id = ? ORDER BY s.year, s.title`).bind(id),
+  ]);
+  const row = stats.results[0];
+  if (!row) return null;
+  const c = card.results[0];
+  return {
+    ...artistSummary(row, c),
+    endedYear: c?.ended_year ?? null,
+    genres: c ? JSON.parse(c.genres || '[]') : row.genre ? [row.genre] : [],
+    summary: c?.summary ?? null,
+    members: c ? JSON.parse(c.members || '[]') : [],
+    events: events.results,
+    stories: stories.results.map(summary),
+  };
+}
+
+/**
+ * Linea del tempo. Senza artisti: solo i racconti. Con 1-2 artisti: i loro
+ * racconti e i loro eventi. Restituisce anche il conteggio per decennio.
+ */
+export async function getTimeline(db, artistIds = []) {
+  const filter = artistIds.length ? ` AND s.artist_id IN (${artistIds.map(() => '?').join(',')})` : '';
+  const stmts = [
+    db.prepare(`SELECT ${SUMMARY_COLS} FROM stories s WHERE ${PUBLISHED} AND s.year IS NOT NULL${filter} ORDER BY s.year, s.title`).bind(...artistIds),
+  ];
+  if (artistIds.length) {
+    stmts.push(
+      db
+        .prepare(
+          `SELECT e.artist_id, a.name AS artist, e.year, e.month, e.day, e.kind, e.title, e.description
+             FROM artist_events e JOIN artists a ON a.id = e.artist_id
+            WHERE e.artist_id IN (${artistIds.map(() => '?').join(',')})
+              AND EXISTS (SELECT 1 FROM stories s WHERE s.artist_id = e.artist_id AND ${PUBLISHED})
+            ORDER BY e.year, e.month, e.day, e.id`,
+        )
+        .bind(...artistIds),
+    );
+  }
+  const [stories, events] = await db.batch(stmts);
+  const items = [
+    ...stories.results.map((r) => ({ type: 'story', year: r.year, artistId: r.artist_id, story: summary(r) })),
+    ...(events?.results ?? []).map((e) => ({
+      type: 'event',
+      year: e.year,
+      month: e.month,
+      day: e.day,
+      artistId: e.artist_id,
+      artist: e.artist,
+      kind: e.kind,
+      title: e.title,
+      description: e.description,
+    })),
+  ].sort((a, b) => a.year - b.year || (a.month ?? 13) - (b.month ?? 13) || (a.type === 'story' ? 1 : -1));
+  const decades = {};
+  for (const it of items) {
+    const d = Math.floor(it.year / 10) * 10;
+    decades[d] ??= { decade: d, stories: 0, events: 0 };
+    decades[d][it.type === 'story' ? 'stories' : 'events']++;
+  }
+  return { artists: artistIds, decades: Object.values(decades).sort((a, b) => a.decade - b.decade), items };
 }

@@ -3,18 +3,21 @@
 //   GET /stories?q=&page=&decade=&genre=&sort=   catalogo Famous Song
 //        decade = 1970, genre = primo tag, sort = recent | year | title
 //   GET /facets                         decenni e generi disponibili (per i filtri)
+//   GET /artists                        artisti con almeno un racconto
+//   GET /artists/:id                    carta d'identità, eventi, racconti
+//   GET /timeline?artists=a,b           linea del tempo (eventi solo con artisti scelti, max 2)
 //   GET /stories/:id                    testo, timing, link, metadati
 //   GET /stream/:id                     playlist HLS con URL firmati (5 min)
 //   GET /key/:id?exp&sig                chiave AES-128 (URL firmato, legato all'IP)
 //   GET /seg/:id/:name?exp&sig          segmento HLS da Workers KV (URL firmato)
 //
-// Token app (header X-App-Token) obbligatorio su /stories, /facets e /stream.
+// Token app (header X-App-Token) obbligatorio su /stories, /facets, /artists, /timeline e /stream.
 // /key e /seg vengono richiesti direttamente dal player, che non può
 // aggiungere header su iOS e sul web: il token viene verificato quando /stream
 // emette gli URL firmati, che scadono dopo SIGNED_URL_TTL secondi. L'URL della
 // chiave è anche legato all'IP del client.
 import { rewritePlaylist } from './lib/playlist.js';
-import { getFacets, getKeyRow, getMedia, getStory, listStories } from './lib/queries.js';
+import { getArtist, getFacets, getKeyRow, getMedia, getStory, getTimeline, listArtists, listStories } from './lib/queries.js';
 import { allowedOrigin, appTokenOk, corsHeaders, safeEqual, sign, unwrapKey, verifySigned } from './lib/security.js';
 
 const ID = /^[a-z0-9-]{3,100}$/;
@@ -103,6 +106,22 @@ export default {
 
       if (route === 'facets' && parts.length === 1) {
         return respond(await getFacets(env.DB), 200, cors);
+      }
+
+      if (route === 'artists' && parts.length === 1) {
+        return respond({ items: await listArtists(env.DB) }, 200, cors);
+      }
+
+      if (route === 'artists' && parts.length === 2) {
+        if (!ID.test(id)) return error(404, 'non trovato', cors);
+        const artist = await getArtist(env.DB, id);
+        return artist ? respond(artist, 200, cors) : error(404, 'non trovato', cors);
+      }
+
+      if (route === 'timeline' && parts.length === 1) {
+        const ids = (url.searchParams.get('artists') || '').split(',').map((s) => s.trim()).filter(Boolean);
+        if (ids.length > 2 || ids.some((a) => !ID.test(a))) return error(400, 'artists: al massimo 2 id validi', cors);
+        return respond(await getTimeline(env.DB, [...new Set(ids)]), 200, cors);
       }
 
       if (route === 'stories' && parts.length === 1) {

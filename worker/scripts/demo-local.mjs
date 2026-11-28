@@ -36,17 +36,49 @@ Sotto il player trovi i pulsanti per ascoltare la canzone originale sulle piatta
 
 E adesso, alza il volume: la prossima storia sta per cominciare.`;
 
-// Titoli e artisti inventati: servono solo a provare griglia e filtri.
+// Titoli e artisti inventati: servono solo a provare griglia, filtri,
+// pagina artista e linea del tempo. Alcuni artisti hanno più canzoni.
 const FAMOUS = [
-  ['Canzone dimostrativa', 'Riff Teller', 1975, 'rock'],
-  ['Notte al neon', 'Gli Esempi', 1991, 'pop'],
-  ['Videoclip in VHS', 'Band di Prova', 1994, 'rock'],
-  ['Ritornello immaginario', 'Artista Fittizio', 1987, 'pop'],
-  ['Onde FM', 'Le Frequenze', 1998, 'elettronica'],
+  ['Fiamme sul palco', 'I Fulmini', 1973, 'hard rock'],
+  ['Ballata della forgia', 'I Fulmini', 1976, 'hard rock'],
+  ['Ultimo bis', 'I Fulmini', 1984, 'hard rock'],
+  ['Notte al neon', 'Gli Esempi', 1981, 'pop'],
+  ['Videoclip in VHS', 'Gli Esempi', 1986, 'pop'],
   ['Valvole calde', 'Trio Ampli', 1969, 'blues'],
   ['Piano bar', 'Il Pianista', 1963, 'jazz'],
   ['Strada polverosa', 'I Viaggiatori', 1972, 'folk'],
-  ['Basso continuo', 'Funk Club', 1979, 'funk'],
+  ['Onde FM', 'Le Frequenze', 1998, 'elettronica'],
+];
+
+const DEMO_ARTISTS = [
+  {
+    id: 'i-fulmini', name: 'I Fulmini', kind: 'band', origin: 'Torino, Italia', formed_year: 1970, ended_year: 1989,
+    genres: ['hard rock'], summary: 'Band inventata per la demo: chitarre pesanti, palchi in fiamme e tre album leggendari.',
+    members: [
+      { name: 'Rocco Tuono', role: 'voce', from: 1970, to: 1989 },
+      { name: 'Lia Saetta', role: 'chitarra', from: 1970, to: 1989 },
+      { name: 'Bruno Basso', role: 'basso', from: 1970, to: 1978 },
+      { name: 'Ettore Eco', role: 'basso', from: 1978, to: 1989 },
+    ],
+    events: [
+      [1970, 3, 'formazione', 'Nascono I Fulmini', 'Tre amici in una cantina di Torino.'],
+      [1973, 5, 'album', 'Esce il primo album', 'Registrato in due settimane.'],
+      [1976, 9, 'album', 'Esce «Forgia»', null],
+      [1978, 1, 'formazione', 'Bruno Basso lascia la band', 'Al suo posto arriva Ettore Eco.'],
+      [1981, 7, 'concerto', 'Il concerto sotto la pioggia', '40.000 persone allo stadio.'],
+      [1989, 12, 'altro', 'Lo scioglimento', null],
+    ],
+  },
+  {
+    id: 'gli-esempi', name: 'Gli Esempi', kind: 'band', origin: 'Milano, Italia', formed_year: 1979, ended_year: null,
+    genres: ['pop'], summary: 'Duo pop inventato per la demo, re delle classifiche degli anni Ottanta.',
+    members: [ { name: 'Anna Prova', role: 'voce', from: 1979, to: null }, { name: 'Marco Test', role: 'tastiere', from: 1979, to: null } ],
+    events: [
+      [1979, null, 'formazione', 'Nascono Gli Esempi', null],
+      [1983, 4, 'premio', "Primo disco d'oro", null],
+      [1986, 2, 'concerto', 'Tour europeo', '30 date in due mesi.'],
+    ],
+  },
 ];
 
 function readDevVars() {
@@ -77,6 +109,7 @@ async function main() {
   const now = new Date();
   const ymd = (d) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(d);
   const rows = [];
+  const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const add = (r) => rows.push(r);
 
   FAMOUS.forEach(([title, artist, year, genre], i) => {
@@ -87,11 +120,19 @@ async function main() {
 
   let seed = '';
   for (const r of rows) {
-    seed += `INSERT INTO stories (id, type, date, title, artist, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count) VALUES (${[
-      r.id, r.type, r.date, r.title, r.artist, r.year, DEMO_TEXT, JSON.stringify(timing), timing.durationMs,
+    seed += `INSERT INTO stories (id, type, date, title, artist, artist_id, year, text, timing_json, duration_ms, tags, link_apple, link_youtube, link_spotify, hls_prefix, segment_count) VALUES (${[
+      r.id, r.type, r.date, r.title, r.artist, slug(r.artist), r.year, DEMO_TEXT, JSON.stringify(timing), timing.durationMs,
       JSON.stringify(r.tags), r.links?.[0], r.links?.[1], r.links?.[2], prefix, hls.segments.length,
     ].map(sql).join(', ')});\n`;
     seed += `INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[r.id, w.keyEnc, w.keyIv, `0x${hls.iv.toString('hex')}`].map(sql).join(', ')});\n`;
+  }
+  for (const a of DEMO_ARTISTS) {
+    seed += `INSERT INTO artists (id, name, kind, origin, formed_year, ended_year, genres, summary, members) VALUES (${[a.id, a.name, a.kind, a.origin, a.formed_year, a.ended_year, JSON.stringify(a.genres), a.summary, JSON.stringify(a.members)].map(sql).join(', ')});
+`;
+    for (const [year, month, kind, title, description] of a.events) {
+      seed += `INSERT INTO artist_events (artist_id, year, month, kind, title, description) VALUES (${[a.id, year, month, kind, title, description].map(sql).join(', ')});
+`;
+    }
   }
   writeFileSync(join(TMP, 'seed.sql'), seed);
 

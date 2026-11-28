@@ -117,3 +117,17 @@ test('hls: segmenti AAC mono cifrati AES-128 e decifrabili con la chiave', async
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('artist: validazione della carta d’identità', async () => {
+  const { prepareArtist } = await import('../lib/artist.mjs');
+  const a = prepareArtist({
+    name: 'Deep Purple', kind: 'band', formedYear: 1968, genres: ['Hard Rock'],
+    members: [{ name: 'Ian Gillan', role: 'voce', from: 1969, period: '1969–1973, dal 1992' }],
+    events: [{ year: 1972, kind: 'album', title: 'Esce Machine Head' }],
+  });
+  assert.equal(a.id, 'deep-purple');
+  assert.deepEqual(a.genres, ['hard rock']);
+  assert.throws(() => prepareArtist({ name: 'X', events: [{ year: 1970, kind: 'boh', title: 't' }] }), /kind/);
+  assert.throws(() => prepareArtist({ name: 'X', events: [{ kind: 'album', title: 't' }] }), /anno/);
+  assert.throws(() => prepareArtist({ name: '' }), /name/);
+});

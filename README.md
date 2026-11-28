@@ -133,6 +133,9 @@ wrangler deploy                                      # stampa l'URL → API_BASE
 |----------------------------------|-----------------------------|------------------------------------------------------|
 | `GET /stories?q=&page=&decade=&genre=&sort=` | token app       | catalogo, 20 per pagina; `decade=1970`, `genre=rock` (primo tag), `sort=recent`, `year` o `title` |
 | `GET /facets`                    | token app                   | decenni e generi disponibili, per i filtri dell'app   |
+| `GET /artists`                   | token app                   | artisti con almeno un racconto                        |
+| `GET /artists/:id`               | token app                   | carta d'identità, eventi, racconti                    |
+| `GET /timeline?artists=a,b`      | token app                   | linea del tempo; eventi solo con 1-2 artisti scelti   |
 | `GET /stories/:id`               | token app                   | testo, timing, link, metadati                        |
 | `GET /stream/:id`                | token app                   | playlist HLS con URL firmati validi 5 minuti         |
 | `GET /key/:id`                   | URL firmato, legato all'IP  | chiave AES-128 del racconto                          |

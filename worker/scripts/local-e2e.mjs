@@ -72,6 +72,9 @@ VALUES (${[ID, 'famous_song', today, 'Prova locale', 'Riff Teller', 1975, text, 
 INSERT INTO story_keys (story_id, key_enc, key_iv, hls_iv) VALUES (${[ID, w.keyEnc, w.keyIv, `0x${hls.iv.toString('hex')}`].map(sqlStr).join(', ')});
 INSERT INTO stories (id, type, date, title, artist, year, text, timing_json, duration_ms, tags, hls_prefix, segment_count)
 VALUES (${['fs-seconda-prova', 'famous_song', today, 'Seconda prova', 'Altra Band', 1984, 'Testo.', '{}', 1000, '["pop"]', 'stories/none', 0].map(sqlStr).join(', ')});
+UPDATE stories SET artist_id = 'riff-teller' WHERE id = ${sqlStr(ID)};
+INSERT INTO artists (id, name, kind, origin, formed_year, genres, members) VALUES ('riff-teller', 'Riff Teller', 'band', 'Italia', 1970, '["rock"]', '[{"name":"Voce","role":"voce","from":1970}]');
+INSERT INTO artist_events (artist_id, year, month, kind, title) VALUES ('riff-teller', 1974, 6, 'album', 'Primo album');
 `;
   writeFileSync(join(TMP, 'seed.sql'), seed);
   await wrangler(['d1', 'execute', 'riffteller', '--local', '--persist-to', PERSIST, '--file', join(TMP, 'seed.sql')]);
@@ -113,6 +116,16 @@ VALUES (${['fs-seconda-prova', 'famous_song', today, 'Seconda prova', 'Altra Ban
     check('decade non valido → 400', (await fetch(`${BASE}/stories?decade=1975`, { headers: H })).status === 400);
     const byYear = await (await fetch(`${BASE}/stories?sort=year`, { headers: H })).json();
     check('/stories?sort=year', byYear.items?.[0]?.year === 1975);
+    const artists = await (await fetch(`${BASE}/artists`, { headers: H })).json();
+    check('/artists', artists.items?.length === 1 && artists.items[0].id === 'riff-teller' && artists.items[0].hasCard, JSON.stringify(artists.items?.[0]));
+    const artist = await (await fetch(`${BASE}/artists/riff-teller`, { headers: H })).json();
+    check('/artists/:id', artist.members?.length === 1 && artist.events?.length === 1 && artist.stories?.[0]?.id === ID);
+    check('/artists/:id inesistente → 404', (await fetch(`${BASE}/artists/nessuno`, { headers: H })).status === 404);
+    const tl = await (await fetch(`${BASE}/timeline`, { headers: H })).json();
+    check('/timeline senza filtro: solo racconti', tl.items.length === 2 && tl.items.every((i) => i.type === 'story'));
+    const tla = await (await fetch(`${BASE}/timeline?artists=riff-teller`, { headers: H })).json();
+    check('/timeline per artista: racconti + eventi in ordine', tla.items.map((i) => i.type + i.year).join() === 'event1974,story1975', tla.items.map((i) => i.type + i.year).join());
+    check('/timeline più di 2 artisti → 400', (await fetch(`${BASE}/timeline?artists=a,b,c`, { headers: H })).status === 400);
     check('Cache-Control: no-store', list.headers.get('cache-control') === 'no-store');
     check('lista senza testo né chiavi', !('text' in lj.items[0]) && !JSON.stringify(lj).includes(w.keyEnc));
 

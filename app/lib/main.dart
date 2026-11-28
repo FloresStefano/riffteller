@@ -6,9 +6,10 @@ import 'app_scope.dart';
 import 'config.dart';
 import 'data/progress_store.dart';
 import 'player/playback_controller.dart';
-import 'screens/home_screen.dart';
+import 'screens/shell.dart';
 import 'screens/welcome_screen.dart';
 import 'ui/app_theme.dart';
+import 'ui/nav_controller.dart';
 import 'ui/tokens.dart';
 import 'ui/widgets/states.dart';
 
@@ -17,14 +18,15 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final api = ApiClient();
   final progress = ProgressStore(prefs);
-  runApp(RiffTellerApp(api: api, progress: progress, playback: PlaybackController(api, progress)));
+  runApp(RiffTellerApp(api: api, progress: progress, playback: PlaybackController(api, progress), nav: NavController()));
 }
 
 class RiffTellerApp extends StatelessWidget {
-  const RiffTellerApp({super.key, required this.api, required this.playback, required this.progress});
+  const RiffTellerApp({super.key, required this.api, required this.playback, required this.progress, required this.nav});
   final ApiClient api;
   final PlaybackController playback;
   final ProgressStore progress;
+  final NavController nav;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +34,7 @@ class RiffTellerApp extends StatelessWidget {
       api: api,
       playback: playback,
       progress: progress,
+      nav: nav,
       child: MaterialApp(
         title: 'Riff Teller',
         debugShowCheckedModeBanner: false,
@@ -47,7 +50,7 @@ class RiffTellerApp extends StatelessWidget {
         home: !AppConfig.isConfigured
             ? const _NotConfigured()
             : progress.welcomeSeen
-                ? const HomeScreen()
+                ? const AppShell()
                 : const _FirstLaunch(),
       ),
     );
@@ -65,7 +68,7 @@ class _FirstLaunch extends StatelessWidget {
           if (!context.mounted) return;
           Navigator.of(context).pushReplacement(PageRouteBuilder(
             transitionDuration: Motion.reduced(context) ? Duration.zero : Motion.slow,
-            pageBuilder: (_, _, _) => const HomeScreen(),
+            pageBuilder: (_, _, _) => const AppShell(),
             transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
           ));
         },

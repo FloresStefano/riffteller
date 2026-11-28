@@ -5,6 +5,7 @@ import 'package:riffteller/api/models.dart';
 import 'package:riffteller/app_scope.dart';
 import 'package:riffteller/data/progress_store.dart';
 import 'package:riffteller/player/playback_controller.dart';
+import 'package:riffteller/ui/nav_controller.dart';
 import 'package:riffteller/ui/widgets/mini_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +21,7 @@ void main() {
       api: api,
       playback: pb,
       progress: progress,
+      nav: NavController(),
       child: const MaterialApp(home: Scaffold(body: SizedBox.expand(), bottomNavigationBar: MiniPlayer())),
     ));
 

@@ -30,9 +30,16 @@ Vincoli tecnici che valgono sempre:
    (Apple Music via iTunes Search API, ricerche YouTube Music e Spotify, video
    ufficiale via YouTube Data API se la chiave c'è). Controlla che il link
    Apple punti alla versione originale.
-5. **Mostra all'utente l'anteprima**: testo, tag, link e fonti, più il costo in
-   caratteri ElevenLabs. Non procedere senza una conferma esplicita.
-6. Dopo la conferma scrivi `output/<id>/story.json` (formato in
+5. **Carta d'identità dell'artista** (solo al suo primo racconto, o se va
+   aggiornata): scrivi `output/artists/<id>.json` (formato in
+   `pipeline/lib/artist.mjs`) con origine, anno di fondazione, generi, una
+   sintesi di 2-4 frasi, i componenti con ruoli e periodi e 8-15 eventi
+   (album, concerti, cambi di formazione, premi). Solo fatti verificati; se
+   le fonti non concordano, togli il dettaglio (es. tieni solo l'anno).
+6. **Mostra all'utente l'anteprima**: testo, tag, link e fonti, più il costo in
+   caratteri ElevenLabs, e la carta d'identità se nuova. Non procedere senza
+   una conferma esplicita.
+7. Dopo la conferma scrivi `output/<id>/story.json` (formato in
    `pipeline/lib/story.mjs`) e lancia:
 
    ```bash
@@ -42,7 +49,16 @@ Vincoli tecnici che valgono sempre:
    Opzioni: `--dry-run` (solo voce, timing e HLS in locale), `--replace`
    (sostituisce un racconto già pubblicato con lo stesso id).
 
-Id dei racconti: `fs-<titolo>-<artista>`.
+   Poi, se c'è una carta d'identità nuova:
+
+   ```bash
+   node pipeline/artist.mjs output/artists/<id>.json
+   ```
+
+   (non consuma crediti; gli eventi dell'artista vengono sostituiti in blocco).
+
+Id dei racconti: `fs-<titolo>-<artista>`. Id degli artisti: lo slug del nome
+(es. `deep-purple`); ogni racconto è collegato al suo artista da `artist_id`.
 
 ## Pipeline (`pipeline/`)
 
@@ -83,9 +99,15 @@ intermedi vanno in `output/` (ignorata da git). Lo schema D1 è in
 
 ## App (`app/`)
 
+Tre sezioni con menù fisso: **Scopri** (testata con il logo, ricerca, filtri,
+catalogo), **Artisti** (elenco → pagina artista con carta d'identità,
+formazione, canzoni raccontate, tappe) e **Linea del tempo** (decenni →
+anni; con 1-2 artisti scelti compaiono anche i loro eventi, e con 2 il
+confronto affiancato).
+
 Design system in `app/lib/ui/` (colori, spaziature, tipografia, componenti):
-usa quei valori invece di numeri e colori scritti a mano. Tema scuro "vintage"
-ripreso dal logo (`app/assets/images/welcome.webp`).
+usa quei valori invece di numeri e colori scritti a mano. Tema scuro "forgia"
+(antracite, rame, fuoco) ripreso dal logo (`app/assets/images/hero.webp`).
 
 ## Segreti
 

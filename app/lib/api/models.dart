@@ -4,6 +4,7 @@ class StorySummary {
     required this.date,
     required this.title,
     this.artist,
+    this.artistId,
     this.year,
     this.genre,
     required this.durationMs,
@@ -14,12 +15,16 @@ class StorySummary {
   final DateTime date;
   final String title;
   final String? artist;
+  final String? artistId;
   final int? year;
   final String? genre;
   final int durationMs;
   final List<String> tags;
 
   Duration get duration => Duration(milliseconds: durationMs);
+
+  /// Seme per colori di copertina e poster: lo stesso artista ha gli stessi colori.
+  String get paletteSeed => artistId ?? id;
 
   /// "Queen · 1975"
   String get byline => [artist, if (year != null) '$year'].whereType<String>().join(' · ');
@@ -31,6 +36,7 @@ class StorySummary {
       date: DateTime.parse(j['date'] as String),
       title: j['title'] as String,
       artist: j['artist'] as String?,
+      artistId: j['artistId'] as String?,
       year: (j['year'] as num?)?.toInt(),
       genre: (j['genre'] as String?) ?? (tags.isEmpty ? null : tags.first),
       durationMs: (j['durationMs'] as num?)?.toInt() ?? 0,
@@ -43,6 +49,7 @@ class StorySummary {
         'date': date.toIso8601String().substring(0, 10),
         'title': title,
         'artist': artist,
+        'artistId': artistId,
         'year': year,
         'genre': genre,
         'durationMs': durationMs,

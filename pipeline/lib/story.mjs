@@ -41,6 +41,7 @@ export function prepareStory(raw) {
   s.tags = Array.isArray(s.tags) ? s.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean) : [];
   if (!s.tags.length) errors.push('tags vuoto: il primo tag è il genere principale');
   s.id = `fs-${slug(s.title)}-${slug(s.artist)}`;
+  s.artist_id = slug(s.artist);
   s.wordCount = s.text.split(/\s+/).filter(Boolean).length;
   if (errors.length) throw new Error(`story.json non valido:\n- ${errors.join('\n- ')}`);
   return s;

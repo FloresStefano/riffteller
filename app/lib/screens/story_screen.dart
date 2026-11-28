@@ -14,6 +14,7 @@ import '../ui/widgets/states.dart';
 import '../ui/widgets/story_cards.dart';
 import '../ui/widgets/vinyl_cover.dart';
 import '../widgets/synced_text.dart';
+import 'artists_screen.dart' show openArtist;
 
 /// Player completo: copertina, controlli, link all'originale e testo sincronizzato.
 class StoryScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _StoryScreenState extends State<StoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = CoverPalettes.of(widget.summary.id);
+    final p = CoverPalettes.of(widget.summary.paletteSeed);
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -121,7 +122,7 @@ class _LoadingBody extends StatelessWidget {
         children: [
           const _TopBar(onOriginal: null),
           const SizedBox(height: Space.l),
-          Hero(tag: heroTag, child: VinylCover(seed: summary.id, size: 140, radius: Radii.card)),
+          Hero(tag: heroTag, child: VinylCover(seed: summary.paletteSeed, size: 140, radius: Radii.card)),
           const SizedBox(height: Space.l),
           Text(summary.title, style: AppText.headline(context), textAlign: TextAlign.center),
           const SizedBox(height: Space.xl),
@@ -239,7 +240,7 @@ class _PlayerPanel extends StatelessWidget {
     final s = detail.summary;
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final coverSize = wide ? 320.0 : (compactHeight ? 0.0 : (MediaQuery.sizeOf(context).height < 800 ? 132.0 : 180.0));
-    final p = CoverPalettes.of(s.id);
+    final p = CoverPalettes.of(s.paletteSeed);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,7 +251,7 @@ class _PlayerPanel extends StatelessWidget {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.sheet), boxShadow: Shadows.glow(p[0], strength: 0.3, blur: 48)),
               child: Hero(
                 tag: heroTag,
-                child: VinylCover(seed: s.id, size: coverSize, radius: Radii.sheet, spinning: current && pb.playing),
+                child: VinylCover(seed: s.paletteSeed, size: coverSize, radius: Radii.sheet, spinning: current && pb.playing),
               ),
             ),
           ),
@@ -262,7 +263,27 @@ class _PlayerPanel extends StatelessWidget {
         Row(
           mainAxisAlignment: wide ? MainAxisAlignment.start : MainAxisAlignment.center,
           children: [
-            Flexible(child: Text(s.byline, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted))),
+            Flexible(
+              child: s.artistId == null
+                  ? Text(s.byline, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted))
+                  // il nome dell'artista porta alla sua pagina
+                  : InkWell(
+                      onTap: () => openArtist(context, s.artistId!, s.artist ?? ''),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Space.xxs, vertical: 2),
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: s.artist, style: const TextStyle(color: AppColors.gold, decoration: TextDecoration.underline, decorationColor: AppColors.gold)),
+                            if (s.year != null) TextSpan(text: ' · ${s.year}'),
+                          ]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
+                        ),
+                      ),
+                    ),
+            ),
             if (s.genre != null) ...[const SizedBox(width: Space.xs), Tag(s.genre!)],
           ],
         ),
