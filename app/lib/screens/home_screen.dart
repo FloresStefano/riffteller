@@ -156,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
               slivers: [
                 SliverPersistentHeader(
                   pinned: true,
-                  delegate: LogoHeaderDelegate(logoSize: math.min(width, 460)),
+                  delegate: LogoHeaderDelegate(logoSize: math.min(width, 460), inset: side),
                 ),
                 SliverToBoxAdapter(child: _Tagline(padding: pad)),
                 SliverPersistentHeader(
@@ -430,12 +430,17 @@ class _SearchHeader extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    // Agganciata sotto la barra: si sposta a destra per lasciare posto al badge col microfono.
+    final docked = shrinkOffset > 0;
     return AnimatedContainer(
       duration: Motion.fast,
-      decoration: BoxDecoration(
-        color: overlapsContent || shrinkOffset > 0 ? AppColors.bg.withValues(alpha: 0.96) : AppColors.bg,
+      curve: Motion.curve,
+      color: AppColors.bg,
+      padding: padding.copyWith(
+        top: Space.xs,
+        bottom: Space.xs,
+        left: docked ? padding.left + micBadgeSize + Space.s : padding.left,
       ),
-      padding: padding.copyWith(top: Space.xs, bottom: Space.xs),
       alignment: Alignment.center,
       child: child,
     );

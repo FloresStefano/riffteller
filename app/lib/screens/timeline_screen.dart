@@ -130,9 +130,9 @@ class _TimelineScreenState extends State<TimelineScreen>
                     )).decade;
                 return CustomScrollView(
                   slivers: [
-                    const SliverPersistentHeader(pinned: true, delegate: BrandBarDelegate()),
+                    SliverPersistentHeader(pinned: true, delegate: BrandBarDelegate(inset: side)),
                     SliverPadding(
-                      padding: pad.copyWith(top: Space.m),
+                      padding: pad.copyWith(top: micBadgeOverhang + Space.m),
                       sliver: SliverToBoxAdapter(
                         child: _header(context, names),
                       ),

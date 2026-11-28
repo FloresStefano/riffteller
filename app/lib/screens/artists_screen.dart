@@ -59,9 +59,9 @@ class _ArtistsScreenState extends State<ArtistsScreen> with AutomaticKeepAliveCl
               final items = q.isEmpty ? all : all.where((a) => a.name.toLowerCase().contains(q)).toList();
               return CustomScrollView(
                 slivers: [
-                  const SliverPersistentHeader(pinned: true, delegate: BrandBarDelegate()),
+                  SliverPersistentHeader(pinned: true, delegate: BrandBarDelegate(inset: side)),
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, Space.m, side, Space.m),
+                    padding: EdgeInsets.fromLTRB(side, micBadgeOverhang + Space.m, side, Space.m),
                     sliver: SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
