@@ -28,6 +28,7 @@ import { prepareStory } from './lib/story.mjs';
 import { buildTiming } from './lib/timing.mjs';
 import { DIALOGUE_MODEL, dialogueToSpeech } from './lib/dialogue.mjs';
 import { textToSpeech } from './lib/tts.mjs';
+import { scaleAlignment, speedUp, voiceSpeed } from './lib/voices.mjs';
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith('--'));
@@ -78,8 +79,11 @@ async function main() {
   // così ripubblicare (es. per una sigla nuova) non consuma crediti.
   // (per le interviste conta anche chi dice cosa: si riusa solo se il copione è identico)
   const sameText = cached && (cached.textHash === textHash || (!interview && cached.alignment?.characters?.join('') === story.text));
+  // voce con cui è stato fatto l'audio (per la velocità di base in pipeline/voices.json)
+  let audioVoice = null;
   if (sameText && !regenVoice) {
     const otherVoice = cached.textHash !== textHash;
+    audioVoice = cached.voiceId ?? (otherVoice ? null : cfg.elevenlabs.voiceId);
     console.log(`▶ Voce: riuso l’audio già generato${otherVoice ? ' (fatto con un’altra voce: --rigenera-voce per rifarlo)' : ''}`);
     alignment = cached.alignment;
   } else {
@@ -91,22 +95,32 @@ async function main() {
     } else {
       console.log('▶ Voce (ElevenLabs)');
       ({ alignment } = await textToSpeech(cfg.elevenlabs, story.text, outDir));
+      audioVoice = cfg.elevenlabs.voiceId;
     }
-    writeFileSync(alignPath, JSON.stringify({ textHash, alignment }));
+    writeFileSync(alignPath, JSON.stringify({ textHash, alignment, voiceId: interview ? null : audioVoice }));
+  }
+
+  // 3b. Velocità di base della voce (solo racconti: nelle interviste parlano più voci)
+  let voicePath = audioPath;
+  const speed = interview ? 1 : voiceSpeed(audioVoice);
+  if (speed !== 1) {
+    voicePath = await speedUp(audioPath, join(outDir, 'narration_speed.mp3'), speed);
+    alignment = scaleAlignment(alignment, speed);
+    console.log(`▶ Velocità di base della voce: ${speed}× (pipeline/voices.json)`);
   }
 
   // 4. Timing per parola e frase (riferito alla sola voce)
-  const duration = await ffprobeDuration(audioPath);
+  const duration = await ffprobeDuration(voicePath);
   let timing = buildTiming(story.text, alignment, duration);
   console.log(`▶ Timing: ${timing.words.length} parole, ${timing.sentences.length} frasi, voce ${(timing.durationMs / 60000).toFixed(2)} min`);
 
   // 5. Sigla: testa e coda musicale (pipeline/sigla/sigla.json)
-  let episodePath = audioPath;
+  let episodePath = voicePath;
   if (!noSigla) {
     console.log('▶ Sigla');
     const sigla = loadSiglaConfig();
     episodePath = join(outDir, 'episode.wav');
-    const ep = await buildEpisode(audioPath, episodePath, sigla);
+    const ep = await buildEpisode(voicePath, episodePath, sigla);
     timing = offsetTiming(timing, ep.voiceOffsetMs, Math.round(ep.durationSec * 1000));
     console.log(`  musica ${ep.gainDb} dB · voce da ${(ep.voiceOffsetMs / 1000).toFixed(1)} s · totale ${(ep.durationSec / 60).toFixed(2)} min`);
   }

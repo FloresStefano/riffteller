@@ -157,3 +157,12 @@ test('intervista: testo senza indicazioni, posizioni delle battute, id iv-', asy
   assert.equal(clean.starts[0], 0.9);
   assert.equal(chunkLines([{ text: 'a'.repeat(1500) }, { text: 'b'.repeat(1500) }, { text: 'c' }]).length, 2);
 });
+
+test('voci: velocità di base solo per le voci configurate', async () => {
+  const { voiceSpeed, scaleAlignment } = await import('../lib/voices.mjs');
+  assert.equal(voiceSpeed('uScy1bXtKz8vPzfdFsFw'), 1.2);
+  assert.equal(voiceSpeed('altra-voce'), 1);
+  assert.equal(voiceSpeed(null), 1);
+  const a = scaleAlignment({ characters: ['a'], starts: [1.2], ends: [2.4] }, 1.2);
+  assert.ok(Math.abs(a.starts[0] - 1) < 1e-9 && Math.abs(a.ends[0] - 2) < 1e-9);
+});

@@ -1,0 +1,6 @@
+{
+  "_nota": "Velocità di base per voce ElevenLabs (voice_id). La voce viene accelerata in pipeline (ffmpeg atempo, senza cambiare il tono) prima della sigla, che resta alla velocità normale. Nell'app 1× corrisponde a questa velocità. Per applicarla ai racconti già pubblicati: node pipeline/publish.mjs output/<id>/story.json --replace (nessun credito).",
+  "voices": {
+    "uScy1bXtKz8vPzfdFsFw": { "name": "Antonio Farina", "speed": 1.2 }
+  }
+}

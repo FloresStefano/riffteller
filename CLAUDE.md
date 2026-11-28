@@ -91,14 +91,18 @@ Id dei racconti: `fs-<titolo>-<artista>`; delle interviste `iv-<titolo>-<artista
 3. ElevenLabs text-to-speech *with-timestamps* (`lib/tts.mjs`): audio e
    allineamento per carattere; se il testo non è cambiato riusa l'audio già
    generato in `output/<id>/` e non consuma crediti;
-4. timing per parola e per frase (`lib/timing.mjs`);
-5. **sigla** (`lib/sigla.mjs`): testa musicale prima della voce e coda dopo,
+4. velocità di base della voce (`pipeline/voices.json`, per voice_id: Antonio
+   Farina è a 1,2×): la voce viene accelerata con ffmpeg senza cambiare il
+   tono, prima della sigla; nell'app 1× corrisponde a questa velocità. Solo
+   racconti, non interviste;
+5. timing per parola e per frase (`lib/timing.mjs`);
+6. **sigla** (`lib/sigla.mjs`): testa musicale prima della voce e coda dopo,
    con il volume della musica adattato a quello della voce; il timing del
    testo viene spostato della durata della testa;
-6. ffmpeg: HLS con segmenti AAC mono 48 kbps da circa 10 s, cifrati AES-128
+7. ffmpeg: HLS con segmenti AAC mono 48 kbps da circa 10 s, cifrati AES-128
    (`lib/hls.mjs`);
-7. upload su Workers KV sotto `stories/<id>/` (`lib/kv.mjs`);
-8. inserimento in D1 (`lib/d1.mjs`) con la chiave AES cifrata con
+8. upload su Workers KV sotto `stories/<id>/` (`lib/kv.mjs`);
+9. inserimento in D1 (`lib/d1.mjs`) con la chiave AES cifrata con
    `KEY_ENCRYPTION_KEY` (`lib/keywrap.mjs`).
 
 ### Sigla
